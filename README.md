@@ -1,36 +1,170 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PageLight — AI Reading Companion
 
-## Getting Started
+> **Working Title:** PageLight (Day 1 Foundation)  
+> **Hackathon:** Sarvam AI Hackathon  
+> **Track:** Track 1 — Read More Books  
 
-First, run the development server:
+**"Make reading accessible, understandable, enjoyable, and sustainable for everyone using AI."**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Problem Statement
+
+Reading should be for everyone, yet millions of potential readers drop off because books feel intimidating, dense, visually uncomfortable, or easy to lose track of after interruptions. PageLight is designed as **one unified intelligent reading platform** serving four distinct reader groups:
+
+1. **People who want to read but face difficulties** — Struggling with complex paragraphs, unfamiliar vocabulary, forgotten context after breaks, and reading fatigue.
+2. **People who are not accustomed to reading** — Finding reading like studying, feeling overwhelmed by long books, or lacking momentum and discovery.
+3. **Middle-aged and older readers** — Dealing with busy schedules, small text, visual discomfort, complicated interfaces, and language preferences.
+4. **Young entertainment-oriented readers** — Competing with short videos and games, preferring visual storytelling (manga, comics, webtoons) and episodic discovery.
+
+---
+
+## Product Vision
+
+One calm, accessible reading platform powered by Sarvam AI that adapts to each reader's needs—combining passage-level AI explanations, multilingual support, contextual reading memory, and voice/audio reading in a single cohesive experience.
+
+---
+
+## Current Status: Implemented vs. Planned
+
+### IMPLEMENTED (Day 1)
+- **Next.js App Router + TypeScript + Tailwind CSS Foundation** (`src/app/`).
+- **Accessible Landing & AI Reading Companion UI** (`src/components/reading/LandingHero.tsx`, `src/components/reading/ReadingAssistant.tsx`).
+- **Sarvam 105B Server-Side Integration** (`src/lib/sarvam/client.ts`) calling `POST https://api.sarvam.ai/v2/chat/completions` with `sarvam-105b` and `api-subscription-key` authentication.
+- **Grounded Reading Assistant Prompt** (`src/lib/sarvam/prompts.ts`) treating book passages as untrusted reference content and answering strictly from the supplied passage.
+- **Reading Assistant API Route** (`POST /api/reading-assistant`) with server-side input validation (`src/lib/validation/reading-assistant.ts`) and typed error handling.
+- **English and Telugu** explanation language selection.
+- **Automated Unit & Component Tests** using Vitest and Testing Library (17 tests across Sarvam client, API route, and UI).
+
+### PLANNED (Days 2–5)
+- **Day 2:** Book upload & extraction, dedicated book reading interface, reading progress tracking, bookmarks, and accessibility controls (font size, spacing, contrast).
+- **Day 3:** Contextual AI reading, full-book question answering, chapter summaries, contextual recaps, and grounded reading memory.
+- **Day 4:** Saaras v4 speech-to-text, Bulbul v4 Flash text-to-speech, voice interaction, and audio reading.
+- **Day 5:** End-to-end testing, responsive polish, deployment, demo recording, and final submission.
+
+---
+
+## Sarvam AI Integration Details
+
+- **Model:** `sarvam-105b` (configurable via `SARVAM_MODEL`)
+- **Endpoint:** `POST https://api.sarvam.ai/v2/chat/completions`
+- **Authentication:** `api-subscription-key` HTTP header (server-side only via `SARVAM_API_KEY`)
+- **Client Implementation:** `src/lib/sarvam/client.ts`
+- **Prompt Builder:** `src/lib/sarvam/prompts.ts`
+- **API Route:** `src/app/api/reading-assistant/route.ts`
+
+---
+
+## Architecture Overview
+
+```text
+Browser UI (ReadingAssistant.tsx)
+   │  POST /api/reading-assistant { passage, question, language }
+   ▼
+Next.js Route Handler (src/app/api/reading-assistant/route.ts)
+   │  1. Validate inputs (src/lib/validation/reading-assistant.ts)
+   │  2. Build grounded prompt (src/lib/sarvam/prompts.ts)
+   │  3. Call Sarvam client (src/lib/sarvam/client.ts)
+   ▼
+Sarvam AI API (https://api.sarvam.ai/v2/chat/completions)
+   │  Headers: api-subscription-key: <SARVAM_API_KEY>
+   │  Model: sarvam-105b
+   ▼
+Typed JSON Response -> UI Display
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Technology Stack
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Lucide React
+- **Backend:** Next.js Route Handlers (Node.js server-side)
+- **AI:** Sarvam AI Chat Completions v2 (`sarvam-105b`)
+- **Testing:** Vitest, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), jsdom
+- **Linting & Type Checking:** ESLint, TypeScript (`tsc --noEmit`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment Setup
 
-## Learn More
+1. Copy `.env.example` to `.env.local`:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Add your Sarvam AI API key to `.env.local`:
+   ```env
+   SARVAM_API_KEY=your_sarvam_api_key_here
+   SARVAM_MODEL=sarvam-105b
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+> **Security Note:** Never prefix `SARVAM_API_KEY` with `NEXT_PUBLIC_`, never commit `.env.local`, and never expose the key in client code or logs. `.gitignore` ignores all `.env*` files except `.env.example`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Local Installation & Development
 
-## Deploy on Vercel
+```bash
+npm install
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Open `http://localhost:3000` in your browser.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Available Commands
+- `npm run dev` — Start development server
+- `npm run build` — Create production build
+- `npm run start` — Start production server
+- `npm run lint` — Run ESLint
+- `npm test` — Run Vitest unit and component tests
+
+---
+
+## API Endpoint Documentation
+
+### `POST /api/reading-assistant`
+
+**Request Body:**
+```json
+{
+  "passage": "The selected passage from the book",
+  "question": "Explain this paragraph in simple English",
+  "language": "English"
+}
+```
+
+- `passage`: non-empty string, max `8000` characters
+- `question`: non-empty string, max `1000` characters
+- `language`: `"English"` or `"Telugu"`
+
+**Success Response (`200 OK`):**
+```json
+{
+  "answer": "...",
+  "language": "English",
+  "model": "sarvam-105b",
+  "usage": {
+    "promptTokens": 120,
+    "completionTokens": 85,
+    "totalTokens": 205
+  }
+}
+```
+
+**Error Responses:**
+- `400 Bad Request` (`VALIDATION_ERROR`) — Invalid JSON or invalid fields
+- `429 Too Many Requests` (`RATE_LIMIT`) — Upstream Sarvam rate limit
+- `502 Bad Gateway` (`AUTH_ERROR`, `UPSTREAM_ERROR`, `INVALID_RESPONSE`) — Upstream Sarvam failure
+- `503 Service Unavailable` (`MISSING_API_KEY`) — `SARVAM_API_KEY` not configured
+- `504 Gateway Timeout` (`TIMEOUT`) — Request exceeded 30s timeout
+
+---
+
+## Testing & Live Smoke Test
+
+Run all automated tests (mocked Sarvam responses):
+```bash
+npm test
+```
+
+### Live Sarvam Smoke Test (Requires `SARVAM_API_KEY`)
+1. Ensure `SARVAM_API_KEY` is set in `.env.local`.
+2. Start the app with `npm run dev`.
+3. Open `http://localhost:3000`, click **Load sample excerpt** (or paste any book passage), enter a question, select **English** or **Telugu**, and click **Explain with Sarvam AI**.
+4. Confirm a genuine Sarvam `sarvam-105b` response renders in the Companion Explanation panel.

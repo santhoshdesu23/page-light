@@ -1,0 +1,190 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
+
+describe("ReadingAssistant", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders initial form controls and empty state", () => {
+    render(<ReadingAssistant />);
+
+    expect(
+      screen.getByRole("heading", { name: /ask your ai reading companion/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/paste a passage from your book/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/what would you like to understand/i)
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Telugu" })).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/your explanation will appear here/i)
+    ).toBeInTheDocument();
+  });
+
+  it("validates missing passage and question before calling API", () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    render(<ReadingAssistant />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    );
+
+    expect(
+      screen.getByText(/please paste a passage from your book/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/please enter what you would like to understand/i)
+    ).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("shows loading state and renders successful response", async () => {
+    let resolveResponse!: (value: Response) => void;
+    const pendingPromise = new Promise<Response>((resolve) => {
+      resolveResponse = resolve;
+    });
+    vi.spyOn(globalThis, "fetch").mockReturnValue(pendingPromise);
+
+    render(<ReadingAssistant />);
+
+    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+      target: { value: "The quick brown fox jumps over the lazy dog." },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/what would you like to understand/i),
+      {
+        target: { value: "Explain this sentence." },
+      }
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    );
+
+    expect(
+      screen.getByText(/reading your passage with sarvam 105b/i)
+    ).toBeInTheDocument();
+
+    resolveResponse(
+      new Response(
+        JSON.stringify({
+          answer: "It is a classic sentence containing every English letter.",
+          language: "English",
+          model: "sarvam-105b",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          /it is a classic sentence containing every english letter/i
+        )
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("renders error state and supports retry", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: "Sarvam AI is not configured yet.",
+            code: "MISSING_API_KEY",
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            answer: "Here is your retried explanation.",
+            language: "Telugu",
+            model: "sarvam-105b",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<ReadingAssistant />);
+
+    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+      target: { value: "A short book passage." },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/what would you like to understand/i),
+      {
+        target: { value: "Explain in Telugu" },
+      }
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Telugu" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/sarvam ai is not configured yet/i)
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/here is your retried explanation/i)
+      ).toBeInTheDocument();
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears inputs and response when Clear is clicked", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          answer: "Cleared test answer.",
+          language: "English",
+          model: "sarvam-105b",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    render(<ReadingAssistant />);
+
+    const passageInput = screen.getByLabelText(
+      /paste a passage from your book/i
+    ) as HTMLTextAreaElement;
+    const questionInput = screen.getByLabelText(
+      /what would you like to understand/i
+    ) as HTMLTextAreaElement;
+
+    fireEvent.change(passageInput, { target: { value: "Passage text" } });
+    fireEvent.change(questionInput, { target: { value: "Question text" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/cleared test answer/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /clear/i }));
+
+    expect(passageInput.value).toBe("");
+    expect(questionInput.value).toBe("");
+    expect(
+      screen.getByText(/your explanation will appear here/i)
+    ).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,60 @@
+import type { ReadingAssistantRequest, SupportedLanguage } from "@/types/reading";
+
+export const ALLOWED_LANGUAGES: readonly SupportedLanguage[] = ["English", "Telugu"];
+export const MAX_PASSAGE_LENGTH = 8000;
+export const MAX_QUESTION_LENGTH = 1000;
+
+export type ValidationResult =
+  | { ok: true; data: ReadingAssistantRequest }
+  | { ok: false; error: string; fieldErrors: Record<string, string> };
+
+export function validateReadingAssistantInput(input: unknown): ValidationResult {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return {
+      ok: false,
+      error: "Request body must be a JSON object.",
+      fieldErrors: {},
+    };
+  }
+
+  const record = input as Record<string, unknown>;
+  const fieldErrors: Record<string, string> = {};
+
+  const rawPassage = typeof record.passage === "string" ? record.passage.trim() : "";
+  const rawQuestion = typeof record.question === "string" ? record.question.trim() : "";
+  const rawLanguage = typeof record.language === "string" ? record.language.trim() : "";
+
+  if (!rawPassage) {
+    fieldErrors.passage = "Please paste a passage from your book.";
+  } else if (rawPassage.length > MAX_PASSAGE_LENGTH) {
+    fieldErrors.passage = `Passage must be ${MAX_PASSAGE_LENGTH.toLocaleString()} characters or fewer.`;
+  }
+
+  if (!rawQuestion) {
+    fieldErrors.question = "Please enter a question about the passage.";
+  } else if (rawQuestion.length > MAX_QUESTION_LENGTH) {
+    fieldErrors.question = `Question must be ${MAX_QUESTION_LENGTH.toLocaleString()} characters or fewer.`;
+  }
+
+  if (!ALLOWED_LANGUAGES.includes(rawLanguage as SupportedLanguage)) {
+    fieldErrors.language = `Language must be one of: ${ALLOWED_LANGUAGES.join(", ")}.`;
+  }
+
+  if (Object.keys(fieldErrors).length > 0) {
+    const firstError = Object.values(fieldErrors)[0];
+    return {
+      ok: false,
+      error: firstError,
+      fieldErrors,
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      passage: rawPassage,
+      question: rawQuestion,
+      language: rawLanguage as SupportedLanguage,
+    },
+  };
+}

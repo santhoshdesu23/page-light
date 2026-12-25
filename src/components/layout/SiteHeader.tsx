@@ -1,0 +1,35 @@
+import { BookOpen } from "lucide-react";
+
+export function SiteHeader() {
+  return (
+    <header className="border-b border-[#E6E0D4] bg-[#FAF8F4]/95 backdrop-blur-sm sticky top-0 z-20">
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
+        <a
+          href="#"
+          className="inline-flex items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E]"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2B5B4E] text-white">
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block text-base font-semibold tracking-tight text-[#1E1B18]">
+              PageLight
+            </span>
+            <span className="block text-xs text-[#575049]">
+              AI Reading Companion
+            </span>
+          </span>
+        </a>
+
+        <nav aria-label="Primary navigation" className="flex items-center gap-4">
+          <a
+            href="#reading-assistant"
+            className="rounded-lg border border-[#D8D0C1] bg-white px-3.5 py-2 text-sm font-medium text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E]"
+          >
+            Try AI Reading Assistant
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}

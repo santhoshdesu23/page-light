@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSarvamChatCompletion } from "@/lib/sarvam/client";
+import { SarvamError } from "@/lib/sarvam/types";
+
+describe("createSarvamChatCompletion", () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+    vi.restoreAllMocks();
+  });
+
+  it("throws MISSING_API_KEY when SARVAM_API_KEY is not set", async () => {
+    delete process.env.SARVAM_API_KEY;
+
+    await expect(
+      createSarvamChatCompletion([{ role: "user", content: "Hello" }])
+    ).rejects.toMatchObject({
+      name: "SarvamError",
+      code: "MISSING_API_KEY",
+      statusCode: 503,
+    });
+  });
+
+  it("sends request to Sarvam v2 endpoint with api-subscription-key and returns parsed answer", async () => {
+    process.env.SARVAM_API_KEY = "test-secret-key";
+    process.env.SARVAM_MODEL = "sarvam-105b";
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          model: "sarvam-105b",
+          choices: [{ message: { role: "assistant", content: "Simple explanation." } }],
+          usage: { prompt_tokens: 20, completion_tokens: 10, total_tokens: 30 },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const result = await createSarvamChatCompletion(
+      [{ role: "user", content: "Explain this" }],
+      { fetchImpl: mockFetch as unknown as typeof fetch }
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://api.sarvam.ai/v2/chat/completions");
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>)["api-subscription-key"]).toBe(
+      "test-secret-key"
+    );
+
+    expect(result).toEqual({
+      answer: "Simple explanation.",
+      model: "sarvam-105b",
+      usage: { promptTokens: 20, completionTokens: 10, totalTokens: 30 },
+    });
+  });
+
+  it("throws AUTH_ERROR on 401/403 from Sarvam", async () => {
+    process.env.SARVAM_API_KEY = "bad-key";
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(new Response("Unauthorized", { status: 401 }));
+
+    await expect(
+      createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
+        fetchImpl: mockFetch as unknown as typeof fetch,
+      })
+    ).rejects.toMatchObject({
+      code: "AUTH_ERROR",
+      statusCode: 502,
+    });
+  });
+
+  it("throws RATE_LIMIT on 429 from Sarvam", async () => {
+    process.env.SARVAM_API_KEY = "test-key";
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValue(new Response("Too Many Requests", { status: 429 }));
+
+    await expect(
+      createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
+        fetchImpl: mockFetch as unknown as typeof fetch,
+      })
+    ).rejects.toMatchObject({
+      code: "RATE_LIMIT",
+      statusCode: 429,
+    });
+  });
+
+  it("throws TIMEOUT when fetch aborts", async () => {
+    process.env.SARVAM_API_KEY = "test-key";
+
+    const abortError = new Error("Aborted");
+    abortError.name = "AbortError";
+
+    const mockFetch = vi.fn().mockRejectedValue(abortError);
+
+    await expect(
+      createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
+        fetchImpl: mockFetch as unknown as typeof fetch,
+        timeoutMs: 50,
+      })
+    ).rejects.toMatchObject({
+      code: "TIMEOUT",
+      statusCode: 504,
+    });
+  });
+
+  it("throws INVALID_RESPONSE when response JSON is missing choices content", async () => {
+    process.env.SARVAM_API_KEY = "test-key";
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ choices: [{}] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    try {
+      await createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
+        fetchImpl: mockFetch as unknown as typeof fetch,
+      });
+      expect.fail("Expected SarvamError");
+    } catch (error) {
+      expect(error).toBeInstanceOf(SarvamError);
+      expect((error as SarvamError).code).toBe("INVALID_RESPONSE");
+    }
+  });
+});
