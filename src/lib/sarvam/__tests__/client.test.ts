@@ -170,7 +170,40 @@ describe("createSarvamChatCompletion", () => {
     });
   });
 
-  it("throws INVALID_RESPONSE when response JSON is missing choices content", async () => {
+  it("retries once when Sarvam returns 200 with empty content and succeeds on second attempt", async () => {
+    process.env.SARVAM_API_KEY = "test-key";
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: null }, finish_reason: "length" }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "sarvam-105b",
+            choices: [{ message: { content: "Recovered valid content." } }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const result = await createSarvamChatCompletion(
+      [{ role: "user", content: "Hi" }],
+      { fetchImpl: mockFetch as unknown as typeof fetch, retryDelayMs: 0 }
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(result.answer).toBe("Recovered valid content.");
+    expect(result.attempts).toBe(2);
+  });
+
+  it("throws INVALID_RESPONSE when response JSON is persistently missing choices content", async () => {
     process.env.SARVAM_API_KEY = "test-key";
 
     const mockFetch = vi.fn().mockResolvedValue(
@@ -183,6 +216,7 @@ describe("createSarvamChatCompletion", () => {
     try {
       await createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
         fetchImpl: mockFetch as unknown as typeof fetch,
+        retryDelayMs: 0,
       });
       expect.fail("Expected SarvamError");
     } catch (error) {

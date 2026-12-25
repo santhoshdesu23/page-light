@@ -71,7 +71,7 @@ export async function createSarvamChatCompletion(
     model: config.model,
     messages,
     temperature: options.temperature ?? 0.3,
-    max_tokens: options.maxTokens ?? 900,
+    max_tokens: options.maxTokens ?? 2048,
   };
 
   let lastError: SarvamError | null = null;
@@ -166,12 +166,17 @@ export async function createSarvamChatCompletion(
 
     const content = data?.choices?.[0]?.message?.content;
     if (typeof content !== "string" || !content.trim()) {
-      throw new SarvamError(
+      lastError = new SarvamError(
         "INVALID_RESPONSE",
         "Sarvam AI returned an empty or unexpected response format.",
         502,
         { sarvamStatus: response.status, attempts: attempt }
       );
+      if (attempt < maxAttempts) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+      throw lastError;
     }
 
     const usage: ReadingAssistantUsage | undefined = data.usage
