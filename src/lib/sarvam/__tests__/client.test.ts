@@ -58,10 +58,64 @@ describe("createSarvamChatCompletion", () => {
       answer: "Simple explanation.",
       model: "sarvam-105b",
       usage: { promptTokens: 20, completionTokens: 10, totalTokens: 30 },
+      sarvamStatus: 200,
+      attempts: 1,
     });
   });
 
-  it("throws AUTH_ERROR on 401/403 from Sarvam", async () => {
+  it("retries once on transient 503 and succeeds on second attempt", async () => {
+    process.env.SARVAM_API_KEY = "test-secret-key";
+
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Service Unavailable", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "sarvam-105b",
+            choices: [{ message: { role: "assistant", content: "Recovered answer." } }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const result = await createSarvamChatCompletion(
+      [{ role: "user", content: "Explain this" }],
+      { fetchImpl: mockFetch as unknown as typeof fetch, retryDelayMs: 0 }
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(result.answer).toBe("Recovered answer.");
+    expect(result.attempts).toBe(2);
+  });
+
+  it("retries once on transient network error and succeeds on second attempt", async () => {
+    process.env.SARVAM_API_KEY = "test-secret-key";
+
+    const mockFetch = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "sarvam-105b",
+            choices: [{ message: { role: "assistant", content: "Recovered after reset." } }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const result = await createSarvamChatCompletion(
+      [{ role: "user", content: "Explain this" }],
+      { fetchImpl: mockFetch as unknown as typeof fetch, retryDelayMs: 0 }
+    );
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(result.answer).toBe("Recovered after reset.");
+    expect(result.attempts).toBe(2);
+  });
+
+  it("throws AUTH_ERROR on 401/403 without retrying", async () => {
     process.env.SARVAM_API_KEY = "bad-key";
 
     const mockFetch = vi
@@ -71,11 +125,13 @@ describe("createSarvamChatCompletion", () => {
     await expect(
       createSarvamChatCompletion([{ role: "user", content: "Hi" }], {
         fetchImpl: mockFetch as unknown as typeof fetch,
+        retryDelayMs: 0,
       })
     ).rejects.toMatchObject({
       code: "AUTH_ERROR",
       statusCode: 502,
     });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("throws RATE_LIMIT on 429 from Sarvam", async () => {

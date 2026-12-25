@@ -10,6 +10,10 @@ import {
 export const DEFAULT_SARVAM_ENDPOINT = "https://api.sarvam.ai/v2/chat/completions";
 export const DEFAULT_SARVAM_MODEL = "sarvam-105b";
 export const DEFAULT_TIMEOUT_MS = 30_000;
+export const MAX_TRANSIENT_RETRIES = 1;
+export const TRANSIENT_RETRY_DELAY_MS = 300;
+
+const TRANSIENT_HTTP_STATUSES = new Set([502, 503, 504]);
 
 export function getSarvamConfig(): SarvamClientConfig {
   const apiKey = process.env.SARVAM_API_KEY?.trim() ?? "";
@@ -35,6 +39,8 @@ export interface SarvamCompletionResult {
   answer: string;
   model: string;
   usage?: ReadingAssistantUsage;
+  sarvamStatus: number;
+  attempts: number;
 }
 
 export interface SarvamCallOptions {
@@ -42,6 +48,13 @@ export interface SarvamCallOptions {
   temperature?: number;
   maxTokens?: number;
   fetchImpl?: typeof fetch;
+  requestId?: string;
+  retryDelayMs?: number;
+}
+
+function sleep(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function createSarvamChatCompletion(
@@ -51,6 +64,8 @@ export async function createSarvamChatCompletion(
   const config = getSarvamConfig();
   const timeoutMs = options.timeoutMs ?? config.timeoutMs;
   const fetchImpl = options.fetchImpl ?? fetch;
+  const retryDelayMs = options.retryDelayMs ?? TRANSIENT_RETRY_DELAY_MS;
+  const maxAttempts = 1 + MAX_TRANSIENT_RETRIES;
 
   const payload: SarvamChatCompletionRequest = {
     model: config.model,
@@ -59,94 +74,129 @@ export async function createSarvamChatCompletion(
     max_tokens: options.maxTokens ?? 900,
   };
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let lastError: SarvamError | null = null;
 
-  let response: Response;
-  try {
-    response = await fetchImpl(config.endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "api-subscription-key": config.apiKey,
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") {
-      throw new SarvamError(
-        "TIMEOUT",
-        "Sarvam AI took too long to respond. Please try again.",
-        504
-      );
-    }
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    throw new SarvamError(
-      "UPSTREAM_ERROR",
-      "Unable to reach Sarvam AI right now. Please check your connection and try again.",
-      502
-    );
-  } finally {
-    clearTimeout(timeoutId);
-  }
-
-  if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new SarvamError(
-        "AUTH_ERROR",
-        "Sarvam AI authentication failed. Please verify SARVAM_API_KEY in your environment.",
-        502
-      );
-    }
-
-    if (response.status === 429) {
-      throw new SarvamError(
-        "RATE_LIMIT",
-        "Sarvam AI rate limit reached. Please wait a moment and try again.",
-        429
-      );
-    }
-
-    throw new SarvamError(
-      "UPSTREAM_ERROR",
-      `Sarvam AI returned an error (HTTP ${response.status}). Please try again.`,
-      502
-    );
-  }
-
-  let data: SarvamChatCompletionResponse;
-  try {
-    data = (await response.json()) as SarvamChatCompletionResponse;
-  } catch {
-    throw new SarvamError(
-      "INVALID_RESPONSE",
-      "Received an unreadable response from Sarvam AI.",
-      502
-    );
-  }
-
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) {
-    throw new SarvamError(
-      "INVALID_RESPONSE",
-      "Sarvam AI returned an empty or unexpected response format.",
-      502
-    );
-  }
-
-  const usage: ReadingAssistantUsage | undefined = data.usage
-    ? {
-        promptTokens: data.usage.prompt_tokens,
-        completionTokens: data.usage.completion_tokens,
-        totalTokens: data.usage.total_tokens,
+    let response: Response;
+    try {
+      response = await fetchImpl(config.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-subscription-key": config.apiKey,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+        cache: "no-store",
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new SarvamError(
+          "TIMEOUT",
+          "Sarvam AI took too long to respond. Please try again.",
+          504,
+          { attempts: attempt }
+        );
       }
-    : undefined;
 
-  return {
-    answer: content.trim(),
-    model: data.model || config.model,
-    usage,
-  };
+      lastError = new SarvamError(
+        "UPSTREAM_ERROR",
+        "Unable to reach Sarvam AI right now. Please check your connection and try again.",
+        502,
+        { attempts: attempt }
+      );
+
+      if (attempt < maxAttempts) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+      throw lastError;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        throw new SarvamError(
+          "AUTH_ERROR",
+          "Sarvam AI authentication failed. Please verify SARVAM_API_KEY in your environment.",
+          502,
+          { sarvamStatus: response.status, attempts: attempt }
+        );
+      }
+
+      if (response.status === 429) {
+        throw new SarvamError(
+          "RATE_LIMIT",
+          "Sarvam AI rate limit reached. Please wait a moment and try again.",
+          429,
+          { sarvamStatus: response.status, attempts: attempt }
+        );
+      }
+
+      lastError = new SarvamError(
+        "UPSTREAM_ERROR",
+        `Sarvam AI returned an error (HTTP ${response.status}). Please try again.`,
+        502,
+        { sarvamStatus: response.status, attempts: attempt }
+      );
+
+      if (TRANSIENT_HTTP_STATUSES.has(response.status) && attempt < maxAttempts) {
+        await sleep(retryDelayMs);
+        continue;
+      }
+
+      throw lastError;
+    }
+
+    let data: SarvamChatCompletionResponse;
+    try {
+      data = (await response.json()) as SarvamChatCompletionResponse;
+    } catch {
+      throw new SarvamError(
+        "INVALID_RESPONSE",
+        "Received an unreadable response from Sarvam AI.",
+        502,
+        { sarvamStatus: response.status, attempts: attempt }
+      );
+    }
+
+    const content = data?.choices?.[0]?.message?.content;
+    if (typeof content !== "string" || !content.trim()) {
+      throw new SarvamError(
+        "INVALID_RESPONSE",
+        "Sarvam AI returned an empty or unexpected response format.",
+        502,
+        { sarvamStatus: response.status, attempts: attempt }
+      );
+    }
+
+    const usage: ReadingAssistantUsage | undefined = data.usage
+      ? {
+          promptTokens: data.usage.prompt_tokens,
+          completionTokens: data.usage.completion_tokens,
+          totalTokens: data.usage.total_tokens,
+        }
+      : undefined;
+
+    return {
+      answer: content.trim(),
+      model: data.model || config.model,
+      usage,
+      sarvamStatus: response.status,
+      attempts: attempt,
+    };
+  }
+
+  throw (
+    lastError ??
+    new SarvamError(
+      "UPSTREAM_ERROR",
+      "Unable to reach Sarvam AI right now. Please try again.",
+      502
+    )
+  );
 }

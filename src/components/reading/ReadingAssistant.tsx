@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type RefObject } from "react";
+import { useRef, useState, type FormEvent, type RefObject } from "react";
 import {
   AlertCircle,
   BookText,
@@ -40,8 +40,13 @@ export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
   const [result, setResult] = useState<ReadingAssistantResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const isSubmittingRef = useRef(false);
 
   async function submitQuestion() {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
     const trimmedPassage = passage.trim();
     const trimmedQuestion = question.trim();
     const nextFieldErrors: Record<string, string> = {};
@@ -64,14 +69,23 @@ export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
       return;
     }
 
+    isSubmittingRef.current = true;
     setFieldErrors({});
     setErrorMessage(null);
     setIsLoading(true);
 
     try {
+      const requestId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
       const response = await fetch("/api/reading-assistant", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Request-Id": requestId,
+        },
         body: JSON.stringify({
           passage: trimmedPassage,
           question: trimmedQuestion,
@@ -79,27 +93,46 @@ export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
         }),
       });
 
-      const data = (await response.json()) as
-        | ReadingAssistantResponse
-        | ReadingAssistantErrorResponse;
+      const rawText = await response.text();
+      let data: ReadingAssistantResponse | ReadingAssistantErrorResponse | null =
+        null;
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as
+            | ReadingAssistantResponse
+            | ReadingAssistantErrorResponse;
+        } catch {
+          data = null;
+        }
+      }
 
       if (!response.ok) {
-        const errData = data as ReadingAssistantErrorResponse;
+        const errData = data as ReadingAssistantErrorResponse | null;
         setResult(null);
-        setFieldErrors(errData.fieldErrors ?? {});
+        setFieldErrors(errData?.fieldErrors ?? {});
         setErrorMessage(
-          errData.error || "Unable to get an explanation right now. Please try again."
+          errData?.error ||
+            `Request failed (HTTP ${response.status}). Please try again.`
         );
         return;
       }
 
-      setResult(data as ReadingAssistantResponse);
+      if (!data || !("answer" in data)) {
+        setResult(null);
+        setErrorMessage(
+          "Received an unexpected response from the server. Please try again."
+        );
+        return;
+      }
+
+      setResult(data);
     } catch {
       setResult(null);
       setErrorMessage(
         "Network error while contacting the reading assistant. Please check your connection and retry."
       );
     } finally {
+      isSubmittingRef.current = false;
       setIsLoading(false);
     }
   }

@@ -187,4 +187,101 @@ describe("ReadingAssistant", () => {
       screen.getByText(/your explanation will appear here/i)
     ).toBeInTheDocument();
   });
+
+  it("prevents duplicate submissions while a request is active", async () => {
+    let resolveResponse!: (value: Response) => void;
+    const pendingPromise = new Promise<Response>((resolve) => {
+      resolveResponse = resolve;
+    });
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockReturnValue(pendingPromise);
+
+    render(<ReadingAssistant />);
+
+    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+      target: { value: "Passage text for duplicate guard." },
+    });
+    fireEvent.change(
+      screen.getByLabelText(/what would you like to understand/i),
+      { target: { value: "Explain this." } }
+    );
+
+    const form = screen
+      .getByRole("button", { name: /explain with sarvam ai/i })
+      .closest("form")!;
+
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    resolveResponse(
+      new Response(
+        JSON.stringify({
+          answer: "Single response.",
+          language: "English",
+          model: "sarvam-105b",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/single response/i)).toBeInTheDocument();
+    });
+  });
+
+  it("handles non-JSON 504 gateway errors without losing user input and clears stale errors on new submit", async () => {
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response("<html>504 Gateway Timeout</html>", {
+          status: 504,
+          headers: { "Content-Type": "text/html" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            answer: "Recovered explanation.",
+            language: "English",
+            model: "sarvam-105b",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    render(<ReadingAssistant />);
+
+    const passageInput = screen.getByLabelText(
+      /paste a passage from your book/i
+    ) as HTMLTextAreaElement;
+    const questionInput = screen.getByLabelText(
+      /what would you like to understand/i
+    ) as HTMLTextAreaElement;
+
+    fireEvent.change(passageInput, { target: { value: "Preserved passage." } });
+    fireEvent.change(questionInput, { target: { value: "Preserved question." } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /explain with sarvam ai/i })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/request failed \(http 504\)/i)).toBeInTheDocument();
+    });
+
+    // User input preserved after failure
+    expect(passageInput.value).toBe("Preserved passage.");
+    expect(questionInput.value).toBe("Preserved question.");
+
+    // Retry clears stale error and succeeds
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/recovered explanation/i)).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/request failed \(http 504\)/i)
+    ).not.toBeInTheDocument();
+  });
 });

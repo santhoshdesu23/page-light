@@ -16,15 +16,18 @@ describe("POST /api/reading-assistant", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 when passage is missing", async () => {
+  it("returns 400 when passage is missing and does not call Sarvam", async () => {
+    const sarvamSpy = vi.spyOn(sarvamClient, "createSarvamChatCompletion");
     const res = await POST(
       makeRequest({ passage: "   ", question: "Explain this", language: "English" })
     );
     const data = await res.json();
 
     expect(res.status).toBe(400);
+    expect(res.headers.get("X-Request-Id")).toBeTruthy();
     expect(data.code).toBe("VALIDATION_ERROR");
     expect(data.fieldErrors.passage).toBeDefined();
+    expect(sarvamSpy).not.toHaveBeenCalled();
   });
 
   it("returns 400 when question is missing", async () => {
@@ -76,6 +79,8 @@ describe("POST /api/reading-assistant", () => {
       answer: "This passage contrasts hope and despair.",
       model: "sarvam-105b",
       usage: { promptTokens: 42, completionTokens: 15, totalTokens: 57 },
+      sarvamStatus: 200,
+      attempts: 1,
     });
 
     const res = await POST(

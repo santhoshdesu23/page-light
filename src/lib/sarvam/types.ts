@@ -52,11 +52,20 @@ export type SarvamErrorCode =
 export class SarvamError extends Error {
   readonly code: SarvamErrorCode;
   readonly statusCode: number;
+  readonly sarvamStatus?: number;
+  readonly attempts?: number;
 
-  constructor(code: SarvamErrorCode, message: string, statusCode: number) {
+  constructor(
+    code: SarvamErrorCode,
+    message: string,
+    statusCode: number,
+    options?: { sarvamStatus?: number; attempts?: number }
+  ) {
     super(message);
     this.name = "SarvamError";
     this.code = code;
     this.statusCode = statusCode;
+    this.sarvamStatus = options?.sarvamStatus;
+    this.attempts = options?.attempts;
   }
 }
