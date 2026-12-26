@@ -27,20 +27,27 @@ One calm, accessible reading platform powered by Sarvam AI that adapts to each r
 
 ## Current Status: Implemented vs. Planned
 
-### IMPLEMENTED (Day 1)
+### IMPLEMENTED (Day 1 & Day 2)
 - **Next.js App Router + TypeScript + Tailwind CSS Foundation** (`src/app/`).
 - **Accessible Landing & AI Reading Companion UI** (`src/components/reading/LandingHero.tsx`, `src/components/reading/ReadingAssistant.tsx`).
 - **Sarvam 105B Server-Side Integration** (`src/lib/sarvam/client.ts`) calling `POST https://api.sarvam.ai/v2/chat/completions` with `sarvam-105b` and `api-subscription-key` authentication.
 - **Grounded Reading Assistant Prompt** (`src/lib/sarvam/prompts.ts`) treating book passages as untrusted reference content and answering strictly from the supplied passage.
-- **Reading Assistant API Route** (`POST /api/reading-assistant`) with server-side input validation (`src/lib/validation/reading-assistant.ts`) and typed error handling.
+- **Reading Assistant API Route** (`POST /api/reading-assistant`) with server-side input validation (`src/lib/validation/reading-assistant.ts`), `X-Request-Id` diagnostics, and typed error handling.
 - **English and Telugu** explanation language selection.
-- **Automated Unit & Component Tests** using Vitest and Testing Library (17 tests across Sarvam client, API route, and UI).
+- **Browser-Based PDF & TXT Book Upload** (`src/components/books/BookUpload.tsx`, `src/lib/books/pdf-extractor.ts`, `src/lib/books/txt-extractor.ts`) using `pdfjs-dist` with a local same-origin worker (`/pdf.worker.min.mjs`) and UTF-8 TXT sectioning.
+- **My Books Library** (`src/components/books/BookLibrary.tsx`, `src/components/books/BookCard.tsx`) with local IndexedDB persistence (`src/lib/books/storage.ts`), progress bars, and delete confirmation.
+- **Dedicated Book Reader** (`src/components/books/BookReader.tsx`) with page/section navigation, **Passage Selection → "Ask PageLight AI"** integration into the existing Sarvam assistant, **Bookmarks** (`src/components/books/BookmarkList.tsx`), **Reading Progress & Resumption** (`src/lib/books/progress.ts`), and **Reading Accessibility Settings** (`src/components/books/ReadingSettings.tsx` — font size 16px–28px, line spacing, Paper/Sepia/Dark/High-Contrast themes persisted in `localStorage`).
+- **Automated Unit & Component Tests** using Vitest, Testing Library, and `fake-indexeddb`.
 
-### PLANNED (Days 2–5)
-- **Day 2:** Book upload & extraction, dedicated book reading interface, reading progress tracking, bookmarks, and accessibility controls (font size, spacing, contrast).
+### PLANNED (Days 3–5)
 - **Day 3:** Contextual AI reading, full-book question answering, chapter summaries, contextual recaps, and grounded reading memory.
 - **Day 4:** Saaras v4 speech-to-text, Bulbul v4 Flash text-to-speech, voice interaction, and audio reading.
 - **Day 5:** End-to-end testing, responsive polish, deployment, demo recording, and final submission.
+
+### Known Limitations (Day 2)
+- **Scanned / Image-Only PDFs:** PageLight Day 2 supports text-based PDFs; OCR for scanned image PDFs is not yet implemented and is detected with a clear user message.
+- **Local-Only Persistence:** Books, extracted text, reading progress, and bookmarks are stored locally in the browser's IndexedDB (`pagelight-books-db`), and reading preferences are stored in `localStorage`. Data does not synchronize across different devices or browsers.
+- **Single-Passage AI Context:** Only the passage you select (up to 8,000 characters) is sent to `/api/reading-assistant`; full-book memory is planned for Day 3.
 
 ---
 

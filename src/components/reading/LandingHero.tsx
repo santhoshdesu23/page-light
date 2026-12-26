@@ -32,11 +32,11 @@ const CAPABILITIES = [
   },
   {
     icon: BookOpenCheck,
-    title: "Continue reading without losing context",
+    title: "Read PDF & TXT books with bookmarks",
     description:
-      "Pick up where you left off with chapter recaps and grounded reading memory after any break.",
-    status: "Planned",
-    isAvailable: false,
+      "Import your own books locally, highlight difficult paragraphs for AI help, and resume where you left off.",
+    status: "Available now",
+    isAvailable: true,
   },
 ] as const;
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
   AlertCircle,
   BookText,
@@ -30,10 +30,17 @@ const QUICK_QUESTIONS = [
 
 interface ReadingAssistantProps {
   passageInputRef?: RefObject<HTMLTextAreaElement | null>;
+  initialPassage?: string;
+  autoFocusQuestion?: boolean;
 }
 
-export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
-  const [passage, setPassage] = useState("");
+export function ReadingAssistant({
+  passageInputRef,
+  initialPassage = "",
+  autoFocusQuestion = false,
+}: ReadingAssistantProps) {
+  const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [passage, setPassage] = useState(initialPassage);
   const [question, setQuestion] = useState("");
   const [language, setLanguage] = useState<SupportedLanguage>("English");
   const [isLoading, setIsLoading] = useState(false);
@@ -41,6 +48,12 @@ export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    if (autoFocusQuestion) {
+      questionInputRef.current?.focus();
+    }
+  }, [autoFocusQuestion]);
 
   async function submitQuestion() {
     if (isSubmittingRef.current) {
@@ -249,6 +262,7 @@ export function ReadingAssistant({ passageInputRef }: ReadingAssistantProps) {
                 </span>
               </div>
               <textarea
+                ref={questionInputRef}
                 id="question-input"
                 name="question"
                 rows={3}
