@@ -16,14 +16,23 @@ import { updateBookProgress } from "@/lib/books/progress";
 import {
   BookStorageError,
   deleteBook,
+  listBookMemories,
   listBooks,
   saveBook,
+  saveBookMemory,
 } from "@/lib/books/storage";
 import type { BookDocument, ReadingPreferences } from "@/lib/books/types";
+import {
+  createEmptyMemory,
+  recordPageVisit,
+  togglePageMarkedAsRead,
+} from "@/lib/memory/history";
+import type { BookMemory } from "@/lib/memory/types";
 
 export default function HomePage() {
   const passageInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [books, setBooks] = useState<BookDocument[]>([]);
+  const [memories, setMemories] = useState<Record<string, BookMemory>>({});
   const [isLibraryLoading, setIsLibraryLoading] = useState(true);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
@@ -37,10 +46,14 @@ export default function HomePage() {
     async function hydrateLibrary() {
       const savedPrefs = loadPreferences();
       try {
-        const storedBooks = await listBooks();
+        const [storedBooks, storedMemories] = await Promise.all([
+          listBooks(),
+          listBookMemories(),
+        ]);
         if (!cancelled) {
           setPreferences(savedPrefs);
           setBooks(storedBooks);
+          setMemories(storedMemories);
           setStorageError(null);
         }
       } catch (error) {
@@ -66,6 +79,9 @@ export default function HomePage() {
   }, []);
 
   const activeBook = books.find((b) => b.id === activeBookId) ?? null;
+  const activeMemory = activeBook
+    ? memories[activeBook.id] ?? createEmptyMemory(activeBook.id)
+    : undefined;
 
   function focusMyBooks() {
     setActiveBookId(null);
@@ -81,12 +97,36 @@ export default function HomePage() {
     }, 250);
   }
 
+  async function persistMemory(nextMemory: BookMemory) {
+    setMemories((prev) => ({
+      ...prev,
+      [nextMemory.bookId]: nextMemory,
+    }));
+    try {
+      await saveBookMemory(nextMemory);
+    } catch (error) {
+      setStorageError(
+        error instanceof BookStorageError
+          ? error.message
+          : "Failed to save reading memory."
+      );
+    }
+  }
+
   function handleBookImported(newBook: BookDocument) {
     setBooks((prev) => [newBook, ...prev.filter((b) => b.id !== newBook.id)]);
+    const initialMemory = createEmptyMemory(newBook.id, newBook.importedAt);
+    void persistMemory(initialMemory);
   }
 
   function handleOpenBook(book: BookDocument) {
     setActiveBookId(book.id);
+    const currentMem = memories[book.id] ?? createEmptyMemory(book.id);
+    const visited = recordPageVisit(
+      currentMem,
+      book.readingProgress.currentPage
+    );
+    void persistMemory(visited);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -110,6 +150,22 @@ export default function HomePage() {
     if (!activeBook) return;
     const updated = updateBookProgress(activeBook, nextPage);
     void persistUpdatedBook(updated);
+
+    const currentMem =
+      memories[activeBook.id] ?? createEmptyMemory(activeBook.id);
+    const visited = recordPageVisit(
+      currentMem,
+      updated.readingProgress.currentPage
+    );
+    void persistMemory(visited);
+  }
+
+  function handleToggleMarkAsRead(pageNumber: number) {
+    if (!activeBook) return;
+    const currentMem =
+      memories[activeBook.id] ?? createEmptyMemory(activeBook.id);
+    const updatedMem = togglePageMarkedAsRead(currentMem, pageNumber);
+    void persistMemory(updatedMem);
   }
 
   function handleToggleBookmark(pageNumber: number) {
@@ -134,6 +190,11 @@ export default function HomePage() {
       setActiveBookId(null);
     }
     setBooks((prev) => prev.filter((item) => item.id !== bookId));
+    setMemories((prev) => {
+      const next = { ...prev };
+      delete next[bookId];
+      return next;
+    });
     try {
       await deleteBook(bookId);
       setStorageError(null);
@@ -174,11 +235,14 @@ export default function HomePage() {
           <div className="pt-6">
             <BookReader
               book={activeBook}
+              memory={activeMemory}
               preferences={preferences}
               onPreferencesChange={handlePreferencesChange}
               onPageChange={handlePageChange}
               onToggleBookmark={handleToggleBookmark}
               onRemoveBookmark={handleRemoveBookmark}
+              onToggleMarkAsRead={handleToggleMarkAsRead}
+              onUpdateMemory={(next) => void persistMemory(next)}
               onAskAI={handleAskAIFromReader}
               onClose={() => setActiveBookId(null)}
             />
@@ -186,6 +250,7 @@ export default function HomePage() {
         ) : (
           <BookLibrary
             books={books}
+            memories={memories}
             isLoading={isLibraryLoading}
             storageError={storageError}
             onBookImported={handleBookImported}
@@ -205,7 +270,7 @@ export default function HomePage() {
       <footer className="border-t border-[#E6E0D4] bg-[#FAF8F4] py-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-[#575049] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>PageLight · Sarvam AI Hackathon · Track 1: Read More Books</p>
-          <p>Day 2 · Local Browser Library + Sarvam 105B</p>
+          <p>Day 3 · Smart Book Memory + Sarvam 105B</p>
         </div>
       </footer>
     </div>

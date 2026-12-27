@@ -1,8 +1,11 @@
+import { normalizeBookMemory } from "@/lib/memory/history";
+import type { BookMemory } from "@/lib/memory/types";
 import type { BookDocument } from "./types";
 
 export const BOOKS_DB_NAME = "pagelight-books-db";
-export const BOOKS_DB_VERSION = 1;
+export const BOOKS_DB_VERSION = 2;
 export const BOOKS_STORE_NAME = "books";
+export const MEMORY_STORE_NAME = "book_memories";
 
 export class BookStorageError extends Error {
   readonly code: "UNAVAILABLE" | "QUOTA_EXCEEDED" | "READ_FAILED" | "WRITE_FAILED";
@@ -42,6 +45,12 @@ function openBooksDatabase(customIdb?: IDBFactory): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(BOOKS_STORE_NAME)) {
         const store = db.createObjectStore(BOOKS_STORE_NAME, { keyPath: "id" });
         store.createIndex("updatedAt", "updatedAt", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(MEMORY_STORE_NAME)) {
+        const memStore = db.createObjectStore(MEMORY_STORE_NAME, {
+          keyPath: "bookId",
+        });
+        memStore.createIndex("updatedAt", "updatedAt", { unique: false });
       }
     };
 
@@ -168,9 +177,12 @@ export async function deleteBook(
   const db = await openBooksDatabase(customIdb);
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(BOOKS_STORE_NAME, "readwrite");
-      const store = tx.objectStore(BOOKS_STORE_NAME);
-      store.delete(id);
+      const tx = db.transaction(
+        [BOOKS_STORE_NAME, MEMORY_STORE_NAME],
+        "readwrite"
+      );
+      tx.objectStore(BOOKS_STORE_NAME).delete(id);
+      tx.objectStore(MEMORY_STORE_NAME).delete(id);
 
       tx.oncomplete = () => resolve();
       tx.onerror = () =>
@@ -181,6 +193,99 @@ export async function deleteBook(
           )
         );
     });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveBookMemory(
+  memory: BookMemory,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(MEMORY_STORE_NAME, "readwrite");
+      tx.objectStore(MEMORY_STORE_NAME).put(memory);
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => {
+        if (tx.error?.name === "QuotaExceededError") {
+          reject(
+            new BookStorageError(
+              "QUOTA_EXCEEDED",
+              "Browser storage is full. Remove an older book to make space."
+            )
+          );
+          return;
+        }
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            "Failed to save reading memory to browser storage."
+          )
+        );
+      };
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function getBookMemory(
+  bookId: string,
+  customIdb?: IDBFactory
+): Promise<BookMemory | null> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    return await new Promise<BookMemory | null>((resolve, reject) => {
+      const tx = db.transaction(MEMORY_STORE_NAME, "readonly");
+      const request = tx.objectStore(MEMORY_STORE_NAME).get(bookId);
+
+      request.onsuccess = () => {
+        const raw = request.result as Partial<BookMemory> | undefined;
+        resolve(raw ? normalizeBookMemory(raw, bookId) : null);
+      };
+      request.onerror = () =>
+        reject(
+          new BookStorageError(
+            "READ_FAILED",
+            "Failed to load reading memory from browser storage."
+          )
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function listBookMemories(
+  customIdb?: IDBFactory
+): Promise<Record<string, BookMemory>> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    const items = await new Promise<BookMemory[]>((resolve, reject) => {
+      const tx = db.transaction(MEMORY_STORE_NAME, "readonly");
+      const request = tx.objectStore(MEMORY_STORE_NAME).getAll();
+
+      request.onsuccess = () =>
+        resolve((request.result as BookMemory[] | undefined) ?? []);
+      request.onerror = () =>
+        reject(
+          new BookStorageError(
+            "READ_FAILED",
+            "Failed to load reading memories from browser storage."
+          )
+        );
+    });
+
+    const map: Record<string, BookMemory> = {};
+    for (const item of items) {
+      if (item?.bookId) {
+        map[item.bookId] = normalizeBookMemory(item, item.bookId);
+      }
+    }
+    return map;
   } finally {
     db.close();
   }

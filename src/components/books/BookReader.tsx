@@ -4,11 +4,14 @@ import { useRef, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import { createEmptyMemory } from "@/lib/memory/history";
+import type { BookMemory } from "@/lib/memory/types";
 import { MAX_PASSAGE_LENGTH } from "@/lib/validation/reading-assistant";
 import type {
   BookDocument,
@@ -16,16 +19,20 @@ import type {
   ReadingPreferences,
   ReadingTheme,
 } from "@/lib/books/types";
+import { BookCompanionPanel } from "./BookCompanionPanel";
 import { BookmarkList } from "./BookmarkList";
 import { ReadingSettings } from "./ReadingSettings";
 
 interface BookReaderProps {
   book: BookDocument;
+  memory?: BookMemory;
   preferences: ReadingPreferences;
   onPreferencesChange: (next: ReadingPreferences) => void;
   onPageChange: (nextPage: number) => void;
   onToggleBookmark: (pageNumber: number) => void;
   onRemoveBookmark: (bookmarkId: string) => void;
+  onToggleMarkAsRead?: (pageNumber: number) => void;
+  onUpdateMemory?: (next: BookMemory) => void;
   onAskAI: (selectedPassage: string) => void;
   onClose: () => void;
 }
@@ -68,27 +75,35 @@ const LINE_HEIGHT_MAP: Record<LineSpacing, number> = {
 
 export function BookReader({
   book,
+  memory,
   preferences,
   onPreferencesChange,
   onPageChange,
   onToggleBookmark,
   onRemoveBookmark,
+  onToggleMarkAsRead,
+  onUpdateMemory,
   onAskAI,
   onClose,
 }: BookReaderProps) {
   const readerContentRef = useRef<HTMLDivElement | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
+  const [showCompanion, setShowCompanion] = useState(true);
   const [selectedPassage, setSelectedPassage] = useState("");
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
 
+  const effectiveMemory = memory ?? createEmptyMemory(book.id);
   const currentPage = book.readingProgress.currentPage;
   const pageData =
     book.pages.find((p) => p.pageNumber === currentPage) ?? book.pages[0];
   const unitLabel = book.format === "pdf" ? "Page" : "Section";
   const isBookmarked = book.bookmarks.some(
     (item) => item.pageNumber === currentPage
+  );
+  const isMarkedAsRead = Boolean(
+    effectiveMemory.pageVisits[currentPage]?.markedAsRead
   );
   const themeStyle = THEME_STYLES[preferences.theme];
 
@@ -195,6 +210,22 @@ export function BookReader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onToggleMarkAsRead && (
+              <button
+                type="button"
+                onClick={() => onToggleMarkAsRead(currentPage)}
+                aria-pressed={isMarkedAsRead}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  isMarkedAsRead
+                    ? "border-[#2B5B4E] bg-[#E8F2EE] text-[#2B5B4E]"
+                    : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>{isMarkedAsRead ? "Read" : "Mark as read"}</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleBookmarkButton}
@@ -230,6 +261,22 @@ export function BookReader({
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               <span>Reading Settings</span>
             </button>
+
+            {onUpdateMemory && (
+              <button
+                type="button"
+                onClick={() => setShowCompanion((prev) => !prev)}
+                aria-expanded={showCompanion}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  showCompanion
+                    ? "border-[#2B5B4E] bg-[#2B5B4E] text-white"
+                    : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+                }`}
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Book Companion</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -362,6 +409,16 @@ export function BookReader({
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>
+        {onUpdateMemory && showCompanion && (
+          <div className="mt-6">
+            <BookCompanionPanel
+              book={book}
+              memory={effectiveMemory}
+              onUpdateMemory={onUpdateMemory}
+              onJumpToPage={navigateToPage}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

@@ -1,9 +1,19 @@
 export type SupportedLanguage = "English" | "Telugu";
 
+export type ReadingTaskType =
+  | "explain"
+  | "ask"
+  | "summarize"
+  | "recap"
+  | "extract_notes";
+
 export interface ReadingAssistantRequest {
   passage: string;
   question: string;
   language: SupportedLanguage;
+  taskType?: ReadingTaskType;
+  bookTitle?: string;
+  summaryLength?: "quick" | "detailed";
 }
 
 export interface ReadingAssistantUsage {
@@ -16,6 +26,7 @@ export interface ReadingAssistantResponse {
   answer: string;
   language: SupportedLanguage;
   model: string;
+  taskType?: ReadingTaskType;
   usage?: ReadingAssistantUsage;
 }
 

@@ -4,19 +4,23 @@ import { useState } from "react";
 import { Bookmark, BookOpen, Trash2 } from "lucide-react";
 import type { BookDocument } from "@/lib/books/types";
 import { formatFileSize } from "@/lib/books/validation";
+import type { BookMemory } from "@/lib/memory/types";
 
 interface BookCardProps {
   book: BookDocument;
+  memory?: BookMemory;
   onOpen: (book: BookDocument) => void;
   onDelete: (bookId: string) => void;
 }
 
-export function BookCard({ book, onOpen, onDelete }: BookCardProps) {
+export function BookCard({ book, memory, onOpen, onDelete }: BookCardProps) {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const unitLabel = book.format === "pdf" ? "Page" : "Section";
   const unitsLabel = book.format === "pdf" ? "pages" : "sections";
   const hasStarted = book.readingProgress.currentPage > 1;
+  const visitedCount = memory ? Object.keys(memory.pageVisits).length : 0;
+  const summaryCount = memory ? memory.sectionSummaries.length : 0;
   const lastReadDate = new Date(book.readingProgress.lastReadAt).toLocaleDateString(
     undefined,
     { month: "short", day: "numeric" }
@@ -65,14 +69,22 @@ export function BookCard({ book, onOpen, onDelete }: BookCardProps) {
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between text-xs text-[#575049]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#575049]">
           <span>Last read {lastReadDate}</span>
-          {book.bookmarks.length > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <Bookmark className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
-              {book.bookmarks.length}
-            </span>
-          )}
+          <div className="flex items-center gap-2.5">
+            {visitedCount > 0 && (
+              <span>{visitedCount} visited</span>
+            )}
+            {summaryCount > 0 && (
+              <span>{summaryCount} {summaryCount === 1 ? "summary" : "summaries"}</span>
+            )}
+            {book.bookmarks.length > 0 && (
+              <span className="inline-flex items-center gap-1">
+                <Bookmark className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+                {book.bookmarks.length}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

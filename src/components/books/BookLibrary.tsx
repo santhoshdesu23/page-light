@@ -2,11 +2,13 @@
 
 import { BookMarked, Loader2 } from "lucide-react";
 import type { BookDocument } from "@/lib/books/types";
+import type { BookMemory } from "@/lib/memory/types";
 import { BookCard } from "./BookCard";
 import { BookUpload } from "./BookUpload";
 
 interface BookLibraryProps {
   books: BookDocument[];
+  memories?: Record<string, BookMemory>;
   isLoading: boolean;
   storageError: string | null;
   onBookImported: (book: BookDocument) => void;
@@ -16,6 +18,7 @@ interface BookLibraryProps {
 
 export function BookLibrary({
   books,
+  memories,
   isLoading,
   storageError,
   onBookImported,
@@ -90,6 +93,7 @@ export function BookLibrary({
                 <BookCard
                   key={book.id}
                   book={book}
+                  memory={memories?.[book.id]}
                   onOpen={onOpenBook}
                   onDelete={onDeleteBook}
                 />

@@ -16,6 +16,7 @@ interface DiagnosticLog {
   startTimestamp: string;
   completionTimestamp: string;
   durationMs: number;
+  taskType?: string;
   language?: string;
   sarvamStatus?: number | null;
   attempts?: number;
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
       startTimestamp,
       completionTimestamp: new Date().toISOString(),
       durationMs: Date.now() - startMs,
+      taskType: validation.data.taskType,
       language: validation.data.language,
       sarvamStatus: result.sarvamStatus,
       attempts: result.attempts,
@@ -112,6 +114,7 @@ export async function POST(request: Request) {
       answer: result.answer,
       language: validation.data.language,
       model: result.model,
+      taskType: validation.data.taskType,
       usage: result.usage,
     };
 

@@ -97,8 +97,23 @@ describe("POST /api/reading-assistant", () => {
       answer: "This passage contrasts hope and despair.",
       language: "English",
       model: "sarvam-105b",
+      taskType: "explain",
       usage: { promptTokens: 42, completionTokens: 15, totalTokens: 57 },
     });
+  });
+
+  it("rejects invalid taskType with 400", async () => {
+    const res = await POST(
+      makeRequest({
+        passage: "Some passage.",
+        question: "Explain",
+        language: "English",
+        taskType: "unknown_task",
+      })
+    );
+    const data = await res.json();
+    expect(res.status).toBe(400);
+    expect(data.code).toBe("VALIDATION_ERROR");
   });
 
   it("maps Sarvam auth failure, rate limit, timeout, and invalid response", async () => {
