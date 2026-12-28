@@ -11,26 +11,35 @@ import {
   X,
 } from "lucide-react";
 import type { SaarasLanguageOption, TranscribeResult } from "@/lib/voice/types";
-import { SAARAS_MAX_DURATION_SECONDS } from "@/lib/voice/voice-config";
+import {
+  SAARAS_MAX_DURATION_SECONDS,
+  getAudioFileExtension,
+  normalizeAudioMimeType,
+} from "@/lib/voice/voice-config";
 
-type RecorderPhase =
+export type RecorderPhase =
   | "idle"
+  | "requesting_permission"
   | "recording"
-  | "processing"
-  | "transcribed"
+  | "stopping"
+  | "finalizing_audio"
+  | "ready_to_upload"
+  | "transcribing"
+  | "transcript_ready"
   | "error";
 
 interface VoiceQuestionRecorderProps {
   onUseTranscript: (transcript: string) => void;
 }
 
-function pickSupportedMimeType(): string | undefined {
+export function selectSupportedRecorderMimeType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   const candidates = [
     "audio/webm;codecs=opus",
     "audio/webm",
     "audio/mp4",
     "audio/ogg;codecs=opus",
+    "audio/ogg",
   ];
   for (const mime of candidates) {
     if (
@@ -61,9 +70,11 @@ export function VoiceQuestionRecorder({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
+  const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const cancelledRef = useRef(false);
+  const recordingStartMsRef = useRef<number>(0);
+  const uploadInFlightRef = useRef(false);
 
   function releaseMedia() {
     if (timerRef.current !== null) {
@@ -96,28 +107,51 @@ export function VoiceQuestionRecorder({
     };
   }, []);
 
-  async function submitAudioBlob(blob: Blob, mimeType: string) {
+  async function submitAudioBlob(
+    blob: Blob,
+    fileName: string,
+    durationSeconds: number,
+    recorderMimeType: string,
+    chunkCount: number
+  ) {
+    if (uploadInFlightRef.current) return;
+
     if (blob.size <= 0) {
       setPhase("error");
-      setErrorMessage("Recorded audio is empty. Please try speaking again.");
+      setErrorMessage(
+        "No audio was captured. Please check microphone permission and try again."
+      );
       return;
     }
 
-    setPhase("processing");
+    if (durationSeconds > SAARAS_MAX_DURATION_SECONDS) {
+      setPhase("error");
+      setErrorMessage(
+        `Your voice recording is too long. Please record a question under ${SAARAS_MAX_DURATION_SECONDS} seconds.`
+      );
+      return;
+    }
+
+    console.debug("[PageLight Voice] Pre-upload audio diagnostics", {
+      audioSizeBytes: blob.size,
+      blobMimeType: blob.type,
+      recorderMimeType,
+      fileName,
+      durationSeconds: Number(durationSeconds.toFixed(2)),
+      chunkCount,
+      language,
+      browserSupported: true,
+    });
+
+    uploadInFlightRef.current = true;
+    setPhase("transcribing");
     setErrorMessage(null);
 
-    const ext = mimeType.includes("mp4")
-      ? "m4a"
-      : mimeType.includes("ogg")
-        ? "ogg"
-        : mimeType.includes("wav")
-          ? "wav"
-          : "webm";
-
     const formData = new FormData();
-    formData.append("file", blob, `question.${ext}`);
+    formData.append("file", blob, fileName);
     formData.append("language", language);
     formData.append("mode", "transcribe");
+    formData.append("durationSeconds", String(Math.round(durationSeconds)));
 
     try {
       const response = await fetch("/api/voice/transcribe", {
@@ -139,24 +173,34 @@ export function VoiceQuestionRecorder({
         setPhase("error");
         setErrorMessage(
           data?.error ||
-            `Transcription failed (HTTP ${response.status}). Please try again.`
+            `Voice transcription failed (HTTP ${response.status}). Please try again.`
         );
         return;
       }
 
       setTranscript(data.transcript);
       setDetectedLang(data.languageCode);
-      setPhase("transcribed");
+      setPhase("transcript_ready");
     } catch {
       setPhase("error");
       setErrorMessage(
         "Network error while transcribing your voice. Please try again."
       );
+    } finally {
+      uploadInFlightRef.current = false;
     }
   }
 
   async function startRecording() {
-    if (phase === "recording" || phase === "processing") return;
+    if (
+      phase === "requesting_permission" ||
+      phase === "recording" ||
+      phase === "stopping" ||
+      phase === "finalizing_audio" ||
+      phase === "transcribing"
+    ) {
+      return;
+    }
 
     if (
       typeof navigator === "undefined" ||
@@ -176,6 +220,7 @@ export function VoiceQuestionRecorder({
     setElapsedSeconds(0);
     cancelledRef.current = false;
     chunksRef.current = [];
+    setPhase("requesting_permission");
 
     let stream: MediaStream;
     try {
@@ -193,11 +238,11 @@ export function VoiceQuestionRecorder({
 
     streamRef.current = stream;
 
-    const mimeType = pickSupportedMimeType();
+    const preferredMimeType = selectSupportedRecorderMimeType();
     let recorder: MediaRecorder;
     try {
-      recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
+      recorder = preferredMimeType
+        ? new MediaRecorder(stream, { mimeType: preferredMimeType })
         : new MediaRecorder(stream);
     } catch {
       releaseMedia();
@@ -215,8 +260,19 @@ export function VoiceQuestionRecorder({
     };
 
     recorder.onstop = () => {
-      const finalMime = recorder.mimeType || mimeType || "audio/webm";
-      const blob = new Blob(chunksRef.current, { type: finalMime });
+      setPhase("finalizing_audio");
+      const rawRecorderMime = recorder.mimeType || preferredMimeType || "audio/webm";
+      const normalizedMime = normalizeAudioMimeType(rawRecorderMime);
+      const ext = getAudioFileExtension(normalizedMime);
+      const fileName = `question.${ext}`;
+      const collectedChunks = chunksRef.current;
+      const chunkCount = collectedChunks.length;
+      const blob = new Blob(collectedChunks, { type: normalizedMime });
+      const durationSeconds = Math.max(
+        0,
+        (Date.now() - recordingStartMsRef.current) / 1000
+      );
+
       chunksRef.current = [];
       releaseMedia();
 
@@ -224,7 +280,15 @@ export function VoiceQuestionRecorder({
         setPhase("idle");
         return;
       }
-      void submitAudioBlob(blob, finalMime);
+
+      setPhase("ready_to_upload");
+      void submitAudioBlob(
+        blob,
+        fileName,
+        durationSeconds,
+        rawRecorderMime,
+        chunkCount
+      );
     };
 
     recorder.onerror = () => {
@@ -233,7 +297,9 @@ export function VoiceQuestionRecorder({
       setErrorMessage("Audio recording failed. Please try again.");
     };
 
-    recorder.start();
+    recordingStartMsRef.current = Date.now();
+    // Request periodic chunks every 250ms while still waiting for final flush on stop
+    recorder.start(250);
     setPhase("recording");
 
     let seconds = 0;
@@ -249,8 +315,9 @@ export function VoiceQuestionRecorder({
   function stopRecording() {
     if (
       mediaRecorderRef.current &&
-      mediaRecorderRef.current.state !== "inactive"
+      mediaRecorderRef.current.state === "recording"
     ) {
+      setPhase("stopping");
       mediaRecorderRef.current.stop();
     }
   }
@@ -261,6 +328,7 @@ export function VoiceQuestionRecorder({
       mediaRecorderRef.current &&
       mediaRecorderRef.current.state !== "inactive"
     ) {
+      setPhase("stopping");
       mediaRecorderRef.current.stop();
     } else {
       releaseMedia();
@@ -276,6 +344,19 @@ export function VoiceQuestionRecorder({
     setTranscript("");
   }
 
+  const isBusy =
+    phase === "requesting_permission" ||
+    phase === "recording" ||
+    phase === "stopping" ||
+    phase === "finalizing_audio" ||
+    phase === "ready_to_upload" ||
+    phase === "transcribing";
+
+  const remainingSeconds = Math.max(
+    0,
+    SAARAS_MAX_DURATION_SECONDS - elapsedSeconds
+  );
+
   return (
     <div className="rounded-xl border border-[#E6E0D4] bg-white p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -290,7 +371,7 @@ export function VoiceQuestionRecorder({
           <select
             id="stt-lang-select"
             value={language}
-            disabled={phase === "recording" || phase === "processing"}
+            disabled={isBusy}
             onChange={(e) => setLanguage(e.target.value as SaarasLanguageOption)}
             className="rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] px-2 py-1 text-[11px] font-medium text-[#1E1B18]"
           >
@@ -312,7 +393,17 @@ export function VoiceQuestionRecorder({
         </div>
       </div>
 
-      {phase === "recording" && (
+      {phase === "requesting_permission" && (
+        <div
+          role="status"
+          className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#FAF8F4] px-3 py-2 font-medium text-[#2B5B4E]"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <span>Requesting microphone access...</span>
+        </div>
+      )}
+
+      {(phase === "recording" || phase === "stopping") && (
         <div
           role="status"
           aria-live="polite"
@@ -321,16 +412,18 @@ export function VoiceQuestionRecorder({
           <div className="flex items-center gap-2 font-semibold text-[#912018]">
             <span className="h-2.5 w-2.5 rounded-full bg-[#B42318]" aria-hidden="true" />
             <span>
-              Listening... {formatSeconds(elapsedSeconds)} /{" "}
-              {formatSeconds(SAARAS_MAX_DURATION_SECONDS)}
+              {phase === "stopping"
+                ? "Finishing recording..."
+                : `Listening... ${formatSeconds(elapsedSeconds)} (${formatSeconds(remainingSeconds)} left)`}
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={phase === "stopping"}
               onClick={stopRecording}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#B42318] px-2.5 py-1 font-semibold text-white hover:bg-[#912018] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#B42318] px-2.5 py-1 font-semibold text-white hover:bg-[#912018] disabled:opacity-60 cursor-pointer"
             >
               <Square className="h-3 w-3" aria-hidden="true" />
               <span>Stop Recording</span>
@@ -347,17 +440,23 @@ export function VoiceQuestionRecorder({
         </div>
       )}
 
-      {phase === "processing" && (
+      {(phase === "finalizing_audio" ||
+        phase === "ready_to_upload" ||
+        phase === "transcribing") && (
         <div
           role="status"
           className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#FAF8F4] px-3 py-2 font-medium text-[#2B5B4E]"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          <span>Transcribing your question with Sarvam Saaras v4...</span>
+          <span>
+            {phase === "finalizing_audio"
+              ? "Finalizing audio..."
+              : "Transcribing your question with Sarvam Saaras v4..."}
+          </span>
         </div>
       )}
 
-      {phase === "transcribed" && (
+      {phase === "transcript_ready" && (
         <div className="mt-2.5 space-y-2 rounded-lg border border-[#B7DFCC] bg-[#EEF7F2] p-2.5">
           <div className="flex items-center justify-between text-[11px] text-[#2B5B4E]">
             <span className="font-semibold">Review &amp; edit transcript</span>
@@ -411,16 +510,25 @@ export function VoiceQuestionRecorder({
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setPhase("idle");
-              setErrorMessage(null);
-            }}
-            className="shrink-0 rounded px-2 py-0.5 font-semibold hover:bg-[#FEE4E2] cursor-pointer"
-          >
-            Dismiss
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void startRecording()}
+              className="rounded px-2 py-0.5 font-semibold hover:bg-[#FEE4E2] cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPhase("idle");
+                setErrorMessage(null);
+              }}
+              className="rounded px-2 py-0.5 font-medium hover:bg-[#FEE4E2] cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
         </div>
       )}
     </div>

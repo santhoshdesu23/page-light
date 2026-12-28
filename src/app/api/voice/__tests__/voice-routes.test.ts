@@ -30,6 +30,18 @@ describe("POST /api/voice/transcribe", () => {
       })
     );
     expect(res2.status).toBe(400);
+
+    const longForm = new FormData();
+    longForm.append("file", new File(["audio"], "long.webm", { type: "audio/webm" }));
+    longForm.append("durationSeconds", "31");
+    const res3 = await transcribePOST(
+      new Request("http://localhost/api/voice/transcribe", {
+        method: "POST",
+        body: longForm,
+      })
+    );
+    expect(res3.status).toBe(400);
+    expect((await res3.json()).error).toContain("25 seconds");
   });
 
   it("returns 200 transcript on valid audio upload", async () => {

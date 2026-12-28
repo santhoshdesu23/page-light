@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { synthesizeSpeechWithBulbul } from "@/lib/voice/bulbul-client";
-import { transcribeAudioWithSaaras } from "@/lib/voice/saaras-client";
+import {
+  mapSaarasLanguageCode,
+  transcribeAudioWithSaaras,
+} from "@/lib/voice/saaras-client";
 import { chunkTextForSpeech } from "@/lib/voice/text-chunker";
-import { BULBUL_MAX_CHARS, BULBUL_MODEL, SAARAS_MODEL } from "@/lib/voice/voice-config";
+import {
+  BULBUL_MAX_CHARS,
+  BULBUL_MODEL,
+  SAARAS_MODEL,
+  getAudioFileExtension,
+  normalizeAudioMimeType,
+} from "@/lib/voice/voice-config";
 
 describe("chunkTextForSpeech", () => {
   it("keeps short text in one chunk and preserves Telugu Unicode and punctuation", () => {
@@ -46,6 +55,71 @@ describe("transcribeAudioWithSaaras", () => {
   afterEach(() => {
     process.env = originalEnv;
     vi.restoreAllMocks();
+  });
+
+  it("normalizes codec MIME types, maps extensions, and maps Saaras language codes", () => {
+    expect(normalizeAudioMimeType("audio/webm;codecs=opus")).toBe("audio/webm");
+    expect(normalizeAudioMimeType("video/webm;codecs=vp8,opus")).toBe("audio/webm");
+    expect(normalizeAudioMimeType("audio/ogg;codecs=opus")).toBe("audio/ogg");
+    expect(normalizeAudioMimeType("audio/mp4;codecs=mp4a.40.2")).toBe("audio/mp4");
+    expect(getAudioFileExtension("audio/webm;codecs=opus")).toBe("webm");
+    expect(getAudioFileExtension("audio/mp4")).toBe("m4a");
+
+    expect(mapSaarasLanguageCode("auto")).toBe("unknown");
+    expect(mapSaarasLanguageCode("en-IN")).toBe("en-IN");
+    expect(mapSaarasLanguageCode("te-IN")).toBe("te-IN");
+    expect(mapSaarasLanguageCode("English")).toBe("unknown");
+  });
+
+  it("strips ;codecs=opus before forwarding to Sarvam and maps auto to unknown", async () => {
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          transcript: "What is this chapter about?",
+          language_code: "en-IN",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const blob = new Blob(["fake-opus-webm"], { type: "audio/webm;codecs=opus" });
+    const result = await transcribeAudioWithSaaras(blob, "question.webm", {
+      language: "auto",
+      mode: "transcribe",
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    });
+
+    const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const sentForm = init.body as FormData;
+    const sentFile = sentForm.get("file") as File;
+    expect(sentFile.type).toBe("audio/webm");
+    expect(sentForm.get("language_code")).toBe("unknown");
+    expect(result.transcript).toBe("What is this chapter about?");
+  });
+
+  it("parses real Sarvam 400 error details accurately", async () => {
+    const blob = new Blob(["bytes"], { type: "audio/webm" });
+
+    await expect(
+      transcribeAudioWithSaaras(blob, "q.webm", {
+        fetchImpl: vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              error: {
+                code: "invalid_request_error",
+                message: "Audio duration exceeds 30 seconds",
+                request_id: "req_dur",
+              },
+            }),
+            { status: 400 }
+          )
+        ) as unknown as typeof fetch,
+      })
+    ).rejects.toMatchObject({
+      code: "INVALID_AUDIO",
+      message: "Your recording exceeds the 30-second transcription limit.",
+      sarvamRequestId: "req_dur",
+    });
   });
 
   it("sends multipart/form-data with model saaras:v4 and returns transcript", async () => {

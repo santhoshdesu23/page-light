@@ -10,12 +10,14 @@ import {
   ALLOWED_SAARAS_MODES,
   ALLOWED_VOICE_LANGUAGES,
   SAARAS_MAX_AUDIO_BYTES,
+  SAARAS_MAX_DURATION_SECONDS,
+  normalizeAudioMimeType,
 } from "@/lib/voice/voice-config";
 
 export const maxDuration = 60;
 
 function isSupportedAudioFile(file: File): boolean {
-  const mime = (file.type || "").toLowerCase();
+  const mime = normalizeAudioMimeType(file.type);
   if (mime.startsWith("audio/") || mime === "video/webm") {
     return true;
   }
@@ -33,7 +35,10 @@ export async function POST(request: Request) {
     formData = await request.formData();
   } catch {
     return NextResponse.json(
-      { error: "Expected multipart/form-data audio upload.", code: "VALIDATION_ERROR" },
+      {
+        error: "Expected multipart/form-data audio upload.",
+        code: "VALIDATION_ERROR",
+      },
       { status: 400, headers: { "X-Request-Id": requestId } }
     );
   }
@@ -48,7 +53,7 @@ export async function POST(request: Request) {
 
   if (audioEntry.size <= 0) {
     return NextResponse.json(
-      { error: "Recorded audio is empty.", code: "INVALID_AUDIO" },
+      { error: "Recording is empty. Please try again.", code: "INVALID_AUDIO" },
       { status: 400, headers: { "X-Request-Id": requestId } }
     );
   }
@@ -66,7 +71,27 @@ export async function POST(request: Request) {
   if (!isSupportedAudioFile(audioEntry)) {
     return NextResponse.json(
       {
-        error: "Unsupported audio format. Please record using WebM, WAV, MP3, or M4A.",
+        error: "This audio format is not supported by Saaras.",
+        code: "INVALID_AUDIO",
+      },
+      { status: 400, headers: { "X-Request-Id": requestId } }
+    );
+  }
+
+  const rawDuration = formData.get("durationSeconds");
+  const parsedDuration =
+    typeof rawDuration === "string" && rawDuration.trim()
+      ? Number(rawDuration)
+      : undefined;
+
+  if (
+    parsedDuration !== undefined &&
+    Number.isFinite(parsedDuration) &&
+    parsedDuration > SAARAS_MAX_DURATION_SECONDS
+  ) {
+    return NextResponse.json(
+      {
+        error: `Your voice recording is too long. Please record a question under ${SAARAS_MAX_DURATION_SECONDS} seconds.`,
         code: "INVALID_AUDIO",
       },
       { status: 400, headers: { "X-Request-Id": requestId } }
@@ -76,6 +101,7 @@ export async function POST(request: Request) {
   const rawLang = (formData.get("language") as string | null)?.trim() || "auto";
   if (
     rawLang !== "auto" &&
+    rawLang !== "unknown" &&
     !ALLOWED_VOICE_LANGUAGES.includes(rawLang as "en-IN" | "te-IN")
   ) {
     return NextResponse.json(
@@ -93,10 +119,12 @@ export async function POST(request: Request) {
     );
   }
 
+  const normalizedMime = normalizeAudioMimeType(audioEntry.type);
+
   try {
     const result = await transcribeAudioWithSaaras(
       audioEntry,
-      audioEntry.name || "recording.webm",
+      audioEntry.name || "question.webm",
       {
         language: rawLang as SaarasLanguageOption,
         mode: rawMode as SaarasMode,
@@ -109,6 +137,9 @@ export async function POST(request: Request) {
         event: "voice_transcribe",
         requestId,
         durationMs: Date.now() - startMs,
+        audioSizeBytes: audioEntry.size,
+        rawMimeType: audioEntry.type || null,
+        normalizedMimeType: normalizedMime,
         language: rawLang,
         detectedLanguage: result.languageCode,
         outcome: "success",
@@ -127,9 +158,14 @@ export async function POST(request: Request) {
           event: "voice_transcribe",
           requestId,
           durationMs: Date.now() - startMs,
+          audioSizeBytes: audioEntry.size,
+          rawMimeType: audioEntry.type || null,
+          normalizedMimeType: normalizedMime,
           language: rawLang,
           errorCode: error.code,
           sarvamStatus: error.sarvamStatus ?? null,
+          sarvamCode: error.sarvamCode ?? null,
+          sarvamRequestId: error.sarvamRequestId ?? null,
           outcome: "error",
           httpStatus: error.statusCode,
         })
@@ -143,7 +179,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       {
-        error: "An unexpected error occurred during voice transcription.",
+        error: "Voice transcription failed. Please try again.",
         code: "UPSTREAM_ERROR",
       },
       { status: 500, headers: { "X-Request-Id": requestId } }

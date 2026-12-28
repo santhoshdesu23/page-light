@@ -7,8 +7,30 @@ import {
 
 export const SAARAS_ENDPOINT = "https://api.sarvam.ai/speech-to-text";
 export const SAARAS_MODEL = "saaras:v4";
-export const SAARAS_MAX_DURATION_SECONDS = 28;
+export const SAARAS_MAX_DURATION_SECONDS = 25;
 export const SAARAS_MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
+
+export function normalizeAudioMimeType(rawMime: string | undefined | null): string {
+  const base = (rawMime ?? "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (!base) return "audio/webm";
+  if (base === "video/webm") return "audio/webm";
+  if (base === "audio/x-m4a") return "audio/mp4";
+  return base;
+}
+
+export function getAudioFileExtension(mimeType: string): string {
+  const base = normalizeAudioMimeType(mimeType);
+  if (base.includes("mp4") || base.includes("m4a")) return "m4a";
+  if (base.includes("ogg") || base.includes("opus")) return "ogg";
+  if (base.includes("wav")) return "wav";
+  if (base.includes("mpeg") || base.includes("mp3")) return "mp3";
+  if (base.includes("aac")) return "aac";
+  if (base.includes("flac")) return "flac";
+  return "webm";
+}
 
 export const BULBUL_ENDPOINT = "https://api.sarvam.ai/text-to-speech";
 export const BULBUL_MODEL = "bulbul:v4-flash";

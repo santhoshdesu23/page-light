@@ -108,6 +108,54 @@ describe("VoiceQuestionRecorder", () => {
       "What did the author mean in chapter 1?"
     );
   });
+
+  it("rejects empty final Blob locally without calling backend", async () => {
+    const stopTrack = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue({
+          getTracks: () => [{ stop: stopTrack }],
+        }),
+      },
+    });
+
+    class EmptyBlobRecorder {
+      state = "inactive";
+      mimeType = "audio/webm;codecs=opus";
+      ondataavailable?: (e: BlobEvent) => void;
+      onstop?: () => void;
+      static isTypeSupported = () => true;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob([]) } as BlobEvent);
+        this.onstop?.();
+      }
+    }
+
+    vi.stubGlobal("MediaRecorder", EmptyBlobRecorder);
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    render(<VoiceQuestionRecorder onUseTranscript={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /ask with voice/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/listening\.\.\./i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /stop recording/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/no audio was captured/i)
+      ).toBeInTheDocument();
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(stopTrack).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("useAudioPlayback", () => {

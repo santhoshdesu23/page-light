@@ -4,7 +4,12 @@ import {
   type SaarasMode,
   type TranscribeResult,
 } from "./types";
-import { SAARAS_ENDPOINT, SAARAS_MODEL } from "./voice-config";
+import {
+  SAARAS_ENDPOINT,
+  SAARAS_MODEL,
+  getAudioFileExtension,
+  normalizeAudioMimeType,
+} from "./voice-config";
 
 export const DEFAULT_SAARAS_TIMEOUT_MS = 30_000;
 
@@ -15,12 +20,133 @@ interface SarvamSttResponse {
   request_id?: string;
 }
 
+interface SarvamErrorEnvelope {
+  error?: {
+    code?: string;
+    message?: string;
+    request_id?: string;
+  };
+  message?: string;
+  detail?: string;
+}
+
 export interface TranscribeOptions {
   language?: SaarasLanguageOption;
   mode?: SaarasMode;
   timeoutMs?: number;
   fetchImpl?: typeof fetch;
   requestId?: string;
+}
+
+export function mapSaarasLanguageCode(
+  language?: SaarasLanguageOption | string | null
+): "unknown" | "en-IN" | "te-IN" {
+  if (language === "en-IN") return "en-IN";
+  if (language === "te-IN") return "te-IN";
+  return "unknown";
+}
+
+function classifySarvamSttError(
+  status: number,
+  rawBody: string
+): VoiceError {
+  let parsed: SarvamErrorEnvelope | null = null;
+  if (rawBody) {
+    try {
+      parsed = JSON.parse(rawBody) as SarvamErrorEnvelope;
+    } catch {
+      parsed = null;
+    }
+  }
+
+  const sarvamCode = parsed?.error?.code;
+  const sarvamMessage =
+    parsed?.error?.message || parsed?.message || parsed?.detail || "";
+  const sarvamRequestId = parsed?.error?.request_id;
+  const lowerMsg = sarvamMessage.toLowerCase();
+
+  if (status === 401 || status === 403) {
+    return new VoiceError(
+      "AUTH_ERROR",
+      "Sarvam authentication failed. Please check the server configuration.",
+      502,
+      status,
+      { sarvamCode, sarvamRequestId }
+    );
+  }
+
+  if (status === 429) {
+    return new VoiceError(
+      "RATE_LIMIT",
+      "Voice transcription is temporarily rate limited. Please try again shortly.",
+      429,
+      status,
+      { sarvamCode, sarvamRequestId }
+    );
+  }
+
+  if (status === 400 || status === 415) {
+    if (lowerMsg.includes("empty") || lowerMsg.includes("zero")) {
+      return new VoiceError(
+        "INVALID_AUDIO",
+        "Recording is empty. Please try again.",
+        400,
+        status,
+        { sarvamCode, sarvamRequestId }
+      );
+    }
+    if (
+      lowerMsg.includes("duration") ||
+      lowerMsg.includes("30 second") ||
+      lowerMsg.includes("too long")
+    ) {
+      return new VoiceError(
+        "INVALID_AUDIO",
+        "Your recording exceeds the 30-second transcription limit.",
+        400,
+        status,
+        { sarvamCode, sarvamRequestId }
+      );
+    }
+    if (lowerMsg.includes("language")) {
+      return new VoiceError(
+        "VALIDATION_ERROR",
+        "Unsupported transcription language.",
+        400,
+        status,
+        { sarvamCode, sarvamRequestId }
+      );
+    }
+    if (
+      status === 415 ||
+      lowerMsg.includes("file type") ||
+      lowerMsg.includes("format") ||
+      lowerMsg.includes("codec")
+    ) {
+      return new VoiceError(
+        "INVALID_AUDIO",
+        "This audio format is not supported by Saaras.",
+        400,
+        status,
+        { sarvamCode, sarvamRequestId }
+      );
+    }
+    return new VoiceError(
+      "INVALID_AUDIO",
+      sarvamMessage || "Voice transcription request was rejected by Saaras.",
+      400,
+      status,
+      { sarvamCode, sarvamRequestId }
+    );
+  }
+
+  return new VoiceError(
+    "UPSTREAM_ERROR",
+    "Voice transcription failed. Please try again.",
+    502,
+    status,
+    { sarvamCode, sarvamRequestId }
+  );
 }
 
 export async function transcribeAudioWithSaaras(
@@ -40,19 +166,36 @@ export async function transcribeAudioWithSaaras(
   if (!audioBlob || audioBlob.size <= 0) {
     throw new VoiceError(
       "INVALID_AUDIO",
-      "Recorded audio is empty. Please try speaking again.",
+      "Recording is empty. Please try again.",
       400
     );
   }
 
+  // Strip codec parameters (e.g. "audio/webm;codecs=opus" -> "audio/webm")
+  // because Sarvam /speech-to-text validates against base MIME types only.
+  const normalizedMime = normalizeAudioMimeType(audioBlob.type);
+  const ext = getAudioFileExtension(normalizedMime);
+  const safeFileName = fileName.includes(".")
+    ? fileName.replace(/\.[^.]+$/, `.${ext}`)
+    : `question.${ext}`;
+
+  const buffer = await audioBlob.arrayBuffer();
+  if (buffer.byteLength <= 0) {
+    throw new VoiceError(
+      "INVALID_AUDIO",
+      "Recording is empty. Please try again.",
+      400
+    );
+  }
+
+  const normalizedBlob = new Blob([buffer], { type: normalizedMime });
+  const mappedLanguage = mapSaarasLanguageCode(options.language);
+
   const formData = new FormData();
-  formData.append("file", audioBlob, fileName);
+  formData.append("file", normalizedBlob, safeFileName);
   formData.append("model", SAARAS_MODEL);
   formData.append("mode", options.mode ?? "transcribe");
-
-  if (options.language && options.language !== "auto") {
-    formData.append("language_code", options.language);
-  }
+  formData.append("language_code", mappedLanguage);
 
   const fetchImpl = options.fetchImpl ?? fetch;
   const timeoutMs = options.timeoutMs ?? DEFAULT_SAARAS_TIMEOUT_MS;
@@ -88,36 +231,8 @@ export async function transcribeAudioWithSaaras(
   }
 
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
-      throw new VoiceError(
-        "AUTH_ERROR",
-        "Sarvam AI authentication failed. Please verify SARVAM_API_KEY.",
-        502,
-        response.status
-      );
-    }
-    if (response.status === 429) {
-      throw new VoiceError(
-        "RATE_LIMIT",
-        "Sarvam voice rate limit reached. Please wait a moment and try again.",
-        429,
-        response.status
-      );
-    }
-    if (response.status === 400 || response.status === 415) {
-      throw new VoiceError(
-        "INVALID_AUDIO",
-        "Audio format or duration was rejected by Sarvam Saaras.",
-        400,
-        response.status
-      );
-    }
-    throw new VoiceError(
-      "UPSTREAM_ERROR",
-      `Sarvam Speech-to-Text returned an error (HTTP ${response.status}).`,
-      502,
-      response.status
-    );
+    const rawErrorBody = await response.text().catch(() => "");
+    throw classifySarvamSttError(response.status, rawErrorBody);
   }
 
   let data: SarvamSttResponse;
