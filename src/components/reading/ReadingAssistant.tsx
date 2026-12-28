@@ -7,7 +7,13 @@ import {
   Loader2,
   RotateCcw,
   Sparkles,
+  Volume2,
 } from "lucide-react";
+import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
+import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
+import { useAudioPlayback } from "@/lib/voice/useAudioPlayback";
+import type { VoiceLanguageCode } from "@/lib/voice/types";
+import { getSpeakersForLanguage } from "@/lib/voice/voice-config";
 import {
   ALLOWED_LANGUAGES,
   MAX_PASSAGE_LENGTH,
@@ -48,6 +54,19 @@ export function ReadingAssistant({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const isSubmittingRef = useRef(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>("en-IN");
+  const [speakerId, setSpeakerId] = useState<string>(
+    () => getSpeakersForLanguage("en-IN")[0]?.id ?? "aparna_en_companion"
+  );
+  const [pace, setPace] = useState<number>(1.0);
+  const {
+    state: audioState,
+    startNarration,
+    pause: pauseAudio,
+    resume: resumeAudio,
+    stop: stopAudio,
+    replay: replayAudio,
+  } = useAudioPlayback();
 
   useEffect(() => {
     if (autoFocusQuestion) {
@@ -286,6 +305,15 @@ export function ReadingAssistant({
                 </p>
               )}
 
+              <div className="mt-2.5">
+                <VoiceQuestionRecorder
+                  onUseTranscript={(text) => {
+                    setQuestion(text);
+                    setFieldErrors((prev) => ({ ...prev, question: "" }));
+                  }}
+                />
+              </div>
+
               <div className="mt-2.5 flex flex-wrap gap-2">
                 {QUICK_QUESTIONS.map((suggestion) => (
                   <button
@@ -426,6 +454,48 @@ export function ReadingAssistant({
               <div className="mt-4 flex-1 space-y-4">
                 <div className="whitespace-pre-wrap text-base leading-relaxed text-[#1E1B18]">
                   {result.answer}
+                </div>
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetLang: VoiceLanguageCode =
+                        result.language === "Telugu" ? "te-IN" : "en-IN";
+                      setVoiceLang(targetLang);
+                      const chosenSpeaker =
+                        targetLang === voiceLang
+                          ? speakerId
+                          : getSpeakersForLanguage(targetLang)[0]?.id ??
+                            speakerId;
+                      setSpeakerId(chosenSpeaker);
+                      void startNarration({
+                        text: result.answer,
+                        label: "AI Explanation",
+                        languageCode: targetLang,
+                        speaker: chosenSpeaker,
+                        pace,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+                    <span>Listen to Answer</span>
+                  </button>
+                  {audioState.status !== "idle" && (
+                    <AudioNarrationBar
+                      state={audioState}
+                      languageCode={voiceLang}
+                      speakerId={speakerId}
+                      pace={pace}
+                      onLanguageChange={setVoiceLang}
+                      onSpeakerChange={setSpeakerId}
+                      onPaceChange={setPace}
+                      onPause={pauseAudio}
+                      onResume={() => void resumeAudio()}
+                      onStop={stopAudio}
+                      onReplay={replayAudio}
+                    />
+                  )}
                 </div>
                 <p className="border-t border-[#E6E0D4] pt-3 text-xs text-[#575049]">
                   You can ask another question above using the same passage, or

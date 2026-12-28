@@ -270,7 +270,7 @@ export default function HomePage() {
       <footer className="border-t border-[#E6E0D4] bg-[#FAF8F4] py-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-[#575049] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>PageLight · Sarvam AI Hackathon · Track 1: Read More Books</p>
-          <p>Day 3 · Smart Book Memory + Sarvam 105B</p>
+          <p>Day 4 · Voice-Powered Reading + Sarvam 105B</p>
         </div>
       </footer>
     </div>

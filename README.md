@@ -43,16 +43,19 @@ One calm, accessible reading platform powered by Sarvam AI that adapts to each r
   - **Local Lexical Retrieval (BM25-style TF-IDF):** Ranks relevant paragraphs from visited pages locally in the browser and assembles bounded context with `[Page X]` citations (not semantic vector search).
   - **Where You Left Off & Summarise Section:** Generates and caches contextual recaps and section summaries (with chunking for large sections) in English or Telugu.
 - **Automated Unit & Component Tests** using Vitest, Testing Library, and `fake-indexeddb`.
+- **Day 4 Voice-Powered Reading (`src/lib/voice/`, `src/components/voice/`, `src/app/api/voice/`):**
+  - **Sarvam Saaras v4 Speech-to-Text (`POST /api/voice/transcribe`):** Clip-based browser recording (`MediaRecorder` up to 28s safety cutoff) in English (`en-IN`), Telugu (`te-IN`), or Auto Detect, with editable transcript review before submitting to Book Companion or Reading Assistant.
+  - **Sarvam Bulbul v4 Flash Text-to-Speech (`POST /api/voice/speak`):** Sequential chunked narration (≤ 2,200 chars/chunk, hard limit 2,500 chars) for book pages, selected passages, AI answers, recaps, and summaries in English (`en-IN`) and Telugu (`te-IN`) with Play/Pause/Resume/Stop/Replay, speed control, and verified Bulbul v4 Flash personas.
 
-### PLANNED (Days 4–5)
-- **Day 4:** Saaras v4 speech-to-text, Bulbul v4 Flash text-to-speech, voice interaction, and audio reading.
+### PLANNED (Day 5)
 - **Day 5:** End-to-end testing, responsive polish, deployment, demo recording, and final submission.
 
-### Known Limitations (Day 3)
+### Known Limitations (Day 4)
 - **Scanned / Image-Only PDFs:** Supports text-based PDFs; OCR for scanned image PDFs is not yet implemented and is detected with a clear user message.
 - **Local-Only Persistence:** Books, reading history, `BookMemory` (`pagelight-books-db`), and reading preferences (`localStorage`) stay in the current browser and do not sync across devices.
 - **Lexical Retrieval Only:** "Ask Your Book" uses local BM25-style keyword retrieval over visited pages rather than semantic vector embeddings.
 - **Heuristic Section Detection:** TXT chapter headings are detected via common heading patterns (`Chapter X`, `Part X`, etc.), while PDFs use neutral page ranges without fabricating chapter titles.
+- **Clip-Based Voice & Lazy Narration:** Voice questions use clip-based REST transcription (≤ 28s) rather than continuous streaming, and audio narration is generated lazily per user-initiated page/answer rather than pre-generating full-book audiobooks.
 
 ---
 

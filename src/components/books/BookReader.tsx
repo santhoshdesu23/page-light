@@ -9,7 +9,9 @@ import {
   ChevronRight,
   SlidersHorizontal,
   Sparkles,
+  Volume2,
 } from "lucide-react";
+import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
 import { createEmptyMemory } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
 import { MAX_PASSAGE_LENGTH } from "@/lib/validation/reading-assistant";
@@ -19,6 +21,9 @@ import type {
   ReadingPreferences,
   ReadingTheme,
 } from "@/lib/books/types";
+import type { VoiceLanguageCode } from "@/lib/voice/types";
+import { useAudioPlayback } from "@/lib/voice/useAudioPlayback";
+import { getSpeakersForLanguage } from "@/lib/voice/voice-config";
 import { BookCompanionPanel } from "./BookCompanionPanel";
 import { BookmarkList } from "./BookmarkList";
 import { ReadingSettings } from "./ReadingSettings";
@@ -93,6 +98,19 @@ export function BookReader({
   const [selectedPassage, setSelectedPassage] = useState("");
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>("en-IN");
+  const [speakerId, setSpeakerId] = useState<string>(
+    () => getSpeakersForLanguage("en-IN")[0]?.id ?? "aparna_en_companion"
+  );
+  const [pace, setPace] = useState<number>(1.0);
+  const {
+    state: audioState,
+    startNarration,
+    pause: pauseAudio,
+    resume: resumeAudio,
+    stop: stopAudio,
+    replay: replayAudio,
+  } = useAudioPlayback();
 
   const effectiveMemory = memory ?? createEmptyMemory(book.id);
   const currentPage = book.readingProgress.currentPage;
@@ -139,9 +157,25 @@ export function BookReader({
   }
 
   function navigateToPage(nextPage: number) {
+    stopAudio();
     setSelectedPassage("");
     setSelectionNotice(null);
     onPageChange(nextPage);
+  }
+
+  function handleNarrate(text: string, label: string, lang?: VoiceLanguageCode) {
+    const targetLang = lang ?? voiceLang;
+    const targetSpeaker =
+      targetLang === voiceLang
+        ? speakerId
+        : getSpeakersForLanguage(targetLang)[0]?.id;
+    void startNarration({
+      text,
+      label,
+      languageCode: targetLang,
+      speaker: targetSpeaker,
+      pace,
+    });
   }
 
   function handleAskClick() {
@@ -188,7 +222,10 @@ export function BookReader({
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                stopAudio();
+                onClose();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -322,14 +359,39 @@ export function BookReader({
 
           <div className="flex items-center gap-2">
             {selectedPassage && (
-              <button
-                type="button"
-                onClick={() => setSelectedPassage("")}
-                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#575049] hover:bg-[#EFEAE0] cursor-pointer"
-              >
-                Clear selection
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleNarrate(selectedPassage, "Selected passage")
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+                  <span>Listen to Selection</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedPassage("")}
+                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#575049] hover:bg-[#EFEAE0] cursor-pointer"
+                >
+                  Clear selection
+                </button>
+              </>
             )}
+            <button
+              type="button"
+              onClick={() =>
+                handleNarrate(
+                  pageData?.content ?? "",
+                  `${unitLabel} ${currentPage}`
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+            >
+              <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+              <span>Listen to This Page</span>
+            </button>
             <button
               type="button"
               onClick={handleAskClick}
@@ -339,6 +401,22 @@ export function BookReader({
               <span>Ask PageLight AI</span>
             </button>
           </div>
+        </div>
+
+        <div className="mt-3">
+          <AudioNarrationBar
+            state={audioState}
+            languageCode={voiceLang}
+            speakerId={speakerId}
+            pace={pace}
+            onLanguageChange={setVoiceLang}
+            onSpeakerChange={setSpeakerId}
+            onPaceChange={setPace}
+            onPause={pauseAudio}
+            onResume={() => void resumeAudio()}
+            onStop={stopAudio}
+            onReplay={replayAudio}
+          />
         </div>
 
         {selectionNotice && (
@@ -416,6 +494,7 @@ export function BookReader({
               memory={effectiveMemory}
               onUpdateMemory={onUpdateMemory}
               onJumpToPage={navigateToPage}
+              onNarrate={handleNarrate}
             />
           </div>
         )}

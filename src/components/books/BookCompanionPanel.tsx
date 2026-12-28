@@ -12,8 +12,11 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Volume2,
 } from "lucide-react";
+import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
 import type { BookDocument } from "@/lib/books/types";
+import type { VoiceLanguageCode } from "@/lib/voice/types";
 import { getEligibleVisitedPages, hashContent } from "@/lib/memory/history";
 import {
   deleteConceptNote,
@@ -44,6 +47,11 @@ interface BookCompanionPanelProps {
   memory: BookMemory;
   onUpdateMemory: (next: BookMemory) => void;
   onJumpToPage: (pageNumber: number) => void;
+  onNarrate?: (
+    text: string,
+    label: string,
+    languageCode?: VoiceLanguageCode
+  ) => void;
 }
 
 const SUGGESTED_QUESTIONS = [
@@ -112,6 +120,7 @@ export function BookCompanionPanel({
   memory,
   onUpdateMemory,
   onJumpToPage,
+  onNarrate,
 }: BookCompanionPanelProps) {
   const [activeTab, setActiveTab] = useState<CompanionTab>("ask");
   const [language, setLanguage] = useState<SupportedLanguage>("English");
@@ -512,6 +521,10 @@ export function BookCompanionPanel({
 
       {activeTab === "ask" && (
         <div className="mt-4 space-y-4">
+          <VoiceQuestionRecorder
+            onUseTranscript={(text) => setQuestion(text)}
+          />
+
           <form onSubmit={handleAskSubmit} className="space-y-3">
             <label
               htmlFor="book-qa-input"
@@ -597,6 +610,24 @@ export function BookCompanionPanel({
                     <p className="mt-1.5 whitespace-pre-wrap leading-relaxed text-[#3B352F]">
                       {conv.answer}
                     </p>
+                    {onNarrate && (
+                      <div className="mt-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onNarrate(
+                              conv.answer,
+                              "AI Answer",
+                              conv.language === "Telugu" ? "te-IN" : "en-IN"
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-[#D8D0C1] bg-[#FAF8F4] px-2 py-1 text-[11px] font-medium text-[#1E1B18] hover:bg-[#EFEAE0] cursor-pointer"
+                        >
+                          <Volume2 className="h-3 w-3 text-[#2B5B4E]" aria-hidden="true" />
+                          <span>Listen to Answer</span>
+                        </button>
+                      </div>
+                    )}
                     {conv.sourcePages.length > 0 && (
                       <div className="mt-2 flex flex-wrap items-center gap-1">
                         <span className="text-[11px] text-[#575049]">Sources:</span>
@@ -662,6 +693,24 @@ export function BookCompanionPanel({
                   <p className="mt-2 whitespace-pre-wrap leading-relaxed text-[#1E1B18]">
                     {cachedRecap.recap}
                   </p>
+                  {onNarrate && (
+                    <div className="mt-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onNarrate(
+                            cachedRecap.recap,
+                            "Where You Left Off Recap",
+                            cachedRecap.language === "Telugu" ? "te-IN" : "en-IN"
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-md border border-[#D8D0C1] bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18] hover:bg-[#EFEAE0] cursor-pointer"
+                      >
+                        <Volume2 className="h-3 w-3 text-[#2B5B4E]" aria-hidden="true" />
+                        <span>Listen to Recap</span>
+                      </button>
+                    </div>
+                  )}
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {cachedRecap.sourcePages.map((pNum) => (
                       <button
@@ -753,6 +802,24 @@ export function BookCompanionPanel({
               <p className="mt-2 whitespace-pre-wrap leading-relaxed text-[#1E1B18]">
                 {cachedSummary.summary}
               </p>
+              {onNarrate && (
+                <div className="mt-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNarrate(
+                        cachedSummary.summary,
+                        "Section Summary",
+                        cachedSummary.language === "Telugu" ? "te-IN" : "en-IN"
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D8D0C1] bg-[#FAF8F4] px-2.5 py-1 text-[11px] font-medium text-[#1E1B18] hover:bg-[#EFEAE0] cursor-pointer"
+                  >
+                    <Volume2 className="h-3 w-3 text-[#2B5B4E]" aria-hidden="true" />
+                    <span>Listen to Summary</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
