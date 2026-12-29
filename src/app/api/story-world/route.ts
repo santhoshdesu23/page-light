@@ -12,13 +12,14 @@ import { validateStoryWorldPayload } from "@/lib/story-world/merge";
 export const maxDuration = 60;
 
 const STORY_WORLD_SYSTEM_PROMPT = `You are PageLight Story World Explorer.
-Extract characters, relationships, timeline events, and places STRICTLY from <visited_text>.
+Extract up to 4 main characters, 3 relationships, 3 timeline events, and 3 places STRICTLY from <visited_text>.
 
 RULES:
 - Base everything ONLY on evidence inside <visited_text>.
+- Keep descriptions concise (1 short sentence each).
 - Never invent real-world geographical facts or future plot events.
 - Use [Page X] markers in <visited_text> for accurate page numbers.
-- Return ONLY a valid JSON object:
+- Output ONLY compact valid JSON with no markdown or unescaped quotes:
 {
   "characters": [
     {
@@ -35,7 +36,7 @@ RULES:
     {
       "from": "Character A",
       "to": "Character B",
-      "type": "friend" | "family" | "rival" | "enemy" | "ally" | "mentor" | "other",
+      "type": "friend",
       "description": "How they relate in <visited_text>",
       "sourcePages": [1]
     }
