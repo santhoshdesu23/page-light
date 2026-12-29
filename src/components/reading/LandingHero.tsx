@@ -3,47 +3,53 @@ import { BookOpenCheck, Compass, Headphones, Sparkles } from "lucide-react";
 interface LandingHeroProps {
   onStartReading: () => void;
   onTryAssistant: () => void;
+  onExploreStories?: () => void;
 }
-
-const CAPABILITIES = [
-  {
-    icon: Sparkles,
-    title: "Understand difficult books with AI",
-    description:
-      "Break down dense paragraphs, unpack unfamiliar vocabulary in context, and get clear explanations in English or Telugu.",
-    status: "Available now",
-    isAvailable: true,
-  },
-  {
-    icon: Compass,
-    title: "Explore stories that match your interests",
-    description:
-      "Discover short reads, fiction, and visual storytelling tailored to your pace and curiosity.",
-    status: "Planned",
-    isAvailable: false,
-  },
-  {
-    icon: Headphones,
-    title: "Listen to reading content",
-    description:
-      "Comfortable audio reading and voice interaction designed for hands-free and fatigue-free sessions.",
-    status: "Planned",
-    isAvailable: false,
-  },
-  {
-    icon: BookOpenCheck,
-    title: "Read PDF & TXT books with bookmarks",
-    description:
-      "Import your own books locally, highlight difficult paragraphs for AI help, and resume where you left off.",
-    status: "Available now",
-    isAvailable: true,
-  },
-] as const;
 
 export function LandingHero({
   onStartReading,
   onTryAssistant,
+  onExploreStories,
 }: LandingHeroProps) {
+  const capabilities = [
+    {
+      icon: Sparkles,
+      title: "Understand difficult books with AI",
+      description:
+        "Break down dense paragraphs, unpack unfamiliar vocabulary in context, and get clear explanations in English or Telugu.",
+      status: "Available now",
+      actionLabel: "Open AI Assistant",
+      onClick: onTryAssistant,
+    },
+    {
+      icon: Compass,
+      title: "Explore stories that match your interests",
+      description:
+        "Discover original short stories and fiction by genre, mood, difficulty and reading time. Find something interesting and add it to your reading library.",
+      status: "Available now",
+      actionLabel: "Explore Stories",
+      onClick: onExploreStories ?? onStartReading,
+    },
+    {
+      icon: Headphones,
+      title: "Listen to reading content",
+      description:
+        "Listen to book pages, selected passages, summaries and AI explanations with Bulbul, or ask questions using your voice with Saaras in English and Telugu.",
+      status: "Available now",
+      actionLabel: "Open Library & Audio",
+      onClick: onStartReading,
+    },
+    {
+      icon: BookOpenCheck,
+      title: "Read PDF & TXT books with bookmarks",
+      description:
+        "Import your own books locally, highlight difficult paragraphs for AI help, and resume where you left off.",
+      status: "Available now",
+      actionLabel: "Go to My Books",
+      onClick: onStartReading,
+    },
+  ] as const;
+
   return (
     <section
       aria-labelledby="hero-heading"
@@ -88,25 +94,21 @@ export function LandingHero({
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {CAPABILITIES.map((item) => {
+        {capabilities.map((item) => {
           const Icon = item.icon;
           return (
-            <div
+            <button
               key={item.title}
-              className="flex flex-col justify-between rounded-xl border border-[#E6E0D4] bg-white p-4"
+              type="button"
+              onClick={item.onClick}
+              className="flex flex-col justify-between rounded-xl border border-[#E6E0D4] bg-white p-4 text-left transition-colors hover:border-[#2B5B4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#2B5B4E]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span
-                    className={
-                      item.isAvailable
-                        ? "rounded-full bg-[#E8F2EE] px-2.5 py-0.5 text-xs font-medium text-[#2B5B4E]"
-                        : "rounded-full bg-[#F3EFE6] px-2.5 py-0.5 text-xs font-medium text-[#575049]"
-                    }
-                  >
+                  <span className="rounded-full bg-[#E8F2EE] px-2.5 py-0.5 text-xs font-medium text-[#2B5B4E]">
                     {item.status}
                   </span>
                 </div>
@@ -117,7 +119,10 @@ export function LandingHero({
                   {item.description}
                 </p>
               </div>
-            </div>
+              <span className="mt-3 inline-block text-xs font-semibold text-[#2B5B4E]">
+                {item.actionLabel} →
+              </span>
+            </button>
           );
         })}
       </div>

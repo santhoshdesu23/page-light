@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookLibrary } from "@/components/books/BookLibrary";
 import { BookReader } from "@/components/books/BookReader";
+import { ExploreStories } from "@/components/discovery/ExploreStories";
 import { LandingHero } from "@/components/reading/LandingHero";
 import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
 import { addBookmarkToBook, removeBookmarkFromBook } from "@/lib/books/bookmarks";
@@ -28,6 +29,11 @@ import {
   togglePageMarkedAsRead,
 } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
+import {
+  convertStoryToBook,
+  findExistingStoryBook,
+} from "@/lib/discovery/story-to-book";
+import type { StoryItem } from "@/lib/discovery/types";
 
 export default function HomePage() {
   const passageInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -86,6 +92,12 @@ export default function HomePage() {
   function focusMyBooks() {
     setActiveBookId(null);
     const section = document.getElementById("my-books");
+    section?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function focusExploreStories() {
+    setActiveBookId(null);
+    const section = document.getElementById("explore-stories");
     section?.scrollIntoView({ behavior: "smooth" });
   }
 
@@ -219,6 +231,40 @@ export default function HomePage() {
     section?.scrollIntoView({ behavior: "smooth" });
   }
 
+  async function ensureStoryInLibrary(story: StoryItem): Promise<BookDocument> {
+    const existing = findExistingStoryBook(books, story.id);
+    if (existing) {
+      return existing;
+    }
+
+    const newBook = convertStoryToBook(story);
+    const initialMemory = createEmptyMemory(newBook.id, newBook.importedAt);
+
+    setBooks((prev) => [newBook, ...prev.filter((b) => b.id !== newBook.id)]);
+    setMemories((prev) => ({
+      ...prev,
+      [newBook.id]: initialMemory,
+    }));
+
+    try {
+      await Promise.all([saveBook(newBook), saveBookMemory(initialMemory)]);
+      setStorageError(null);
+    } catch (error) {
+      setStorageError(
+        error instanceof BookStorageError
+          ? error.message
+          : "Failed to save story to browser storage."
+      );
+    }
+
+    return newBook;
+  }
+
+  async function handleReadStory(story: StoryItem) {
+    const book = await ensureStoryInLibrary(story);
+    handleOpenBook(book);
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
@@ -228,6 +274,7 @@ export default function HomePage() {
           <LandingHero
             onStartReading={focusMyBooks}
             onTryAssistant={focusReadingAssistant}
+            onExploreStories={focusExploreStories}
           />
         )}
 
@@ -248,15 +295,22 @@ export default function HomePage() {
             />
           </div>
         ) : (
-          <BookLibrary
-            books={books}
-            memories={memories}
-            isLoading={isLibraryLoading}
-            storageError={storageError}
-            onBookImported={handleBookImported}
-            onOpenBook={handleOpenBook}
-            onDeleteBook={(id) => void handleDeleteBook(id)}
-          />
+          <>
+            <BookLibrary
+              books={books}
+              memories={memories}
+              isLoading={isLibraryLoading}
+              storageError={storageError}
+              onBookImported={handleBookImported}
+              onOpenBook={handleOpenBook}
+              onDeleteBook={(id) => void handleDeleteBook(id)}
+            />
+            <ExploreStories
+              books={books}
+              onAddStoryToLibrary={(story) => void ensureStoryInLibrary(story)}
+              onReadStory={(story) => void handleReadStory(story)}
+            />
+          </>
         )}
 
         <ReadingAssistant
