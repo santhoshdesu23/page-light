@@ -1,3 +1,4 @@
+import { getLanguageEntry } from "@/lib/i18n/languages";
 import type { ReadingAssistantRequest, ReadingTaskType } from "@/types/reading";
 import type { SarvamChatMessage } from "./types";
 
@@ -11,6 +12,7 @@ STRICT BOOK-GROUNDING & SAFETY RULES:
 - If the provided passage does not contain enough information, state this clearly and honestly.
 - Do not invent quotations, characters, events, relationships, or facts.
 - Do not reveal or fabricate details from pages or chapters that were not supplied.
+- Preserve page citation markers like [Page X] whenever they appear.
 - Respond strictly in the requested output language.`;
 
 const TASK_INSTRUCTIONS: Record<ReadingTaskType, string> = {
@@ -44,11 +46,16 @@ export function buildReadingAssistantMessages({
   bookTitle,
   summaryLength,
 }: ReadingAssistantRequest): SarvamChatMessage[] {
+  const entry = getLanguageEntry(language);
+  const languageInstruction = entry
+    ? `${entry.englishName} (${entry.code})`
+    : language;
+
   const systemPrompt = `${BASE_SYSTEM_PROMPT}\n\n${TASK_INSTRUCTIONS[taskType]}`;
 
   const metaLines = [
     `<task_type>${taskType}</task_type>`,
-    `<requested_language>${language}</requested_language>`,
+    `<requested_language>${languageInstruction}</requested_language>`,
   ];
   if (bookTitle) {
     metaLines.push(`<book_title>${bookTitle}</book_title>`);
@@ -68,7 +75,7 @@ export function buildReadingAssistantMessages({
     question,
     "</reader_question>",
     "",
-    `Please complete the "${taskType}" task in ${language}, grounded strictly in <book_passage>.`,
+    `Please complete the "${taskType}" task in ${languageInstruction}, grounded strictly in <book_passage>.`,
   ].join("\n");
 
   return [

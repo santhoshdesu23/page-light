@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookLibrary } from "@/components/books/BookLibrary";
 import { BookReader } from "@/components/books/BookReader";
@@ -8,6 +9,11 @@ import { ExploreStories } from "@/components/discovery/ExploreStories";
 import { LandingHero } from "@/components/reading/LandingHero";
 import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
 import { addBookmarkToBook, removeBookmarkFromBook } from "@/lib/books/bookmarks";
+import {
+  DEFAULT_LANGUAGE_PREFERENCES,
+  loadLanguagePreferences,
+  saveLanguagePreferences,
+} from "@/lib/books/language-preferences";
 import {
   addBookToCollectionRecord,
   archiveBookRecord,
@@ -38,6 +44,8 @@ import {
   saveCollection,
   saveWishlistItem,
 } from "@/lib/books/storage";
+import { getLanguageDirection } from "@/lib/i18n/language-capabilities";
+import type { LanguagePreferences } from "@/lib/i18n/types";
 import type {
   BookCollection,
   BookDocument,
@@ -69,6 +77,8 @@ export default function HomePage() {
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [preferences, setPreferences] =
     useState<ReadingPreferences>(DEFAULT_PREFERENCES);
+  const [languagePreferences, setLanguagePreferences] =
+    useState<LanguagePreferences>(DEFAULT_LANGUAGE_PREFERENCES);
   const [assistantPassage, setAssistantPassage] = useState<string>("");
   const [assistantPassageVersion, setAssistantPassageVersion] = useState(0);
 
@@ -76,8 +86,14 @@ export default function HomePage() {
     let cancelled = false;
     async function hydrateLibrary() {
       const savedPrefs = loadPreferences();
+      const savedLangPrefs = loadLanguagePreferences();
       if (typeof document !== "undefined") {
         document.documentElement.setAttribute("data-theme", savedPrefs.theme);
+        document.documentElement.setAttribute("lang", savedLangPrefs.appLanguage);
+        document.documentElement.setAttribute(
+          "dir",
+          getLanguageDirection(savedLangPrefs.appLanguage)
+        );
       }
 
       try {
@@ -90,6 +106,7 @@ export default function HomePage() {
           ]);
         if (!cancelled) {
           setPreferences(savedPrefs);
+          setLanguagePreferences(savedLangPrefs);
           setBooks(storedBooks);
           setMemories(storedMemories);
           setCollections(storedCollections);
@@ -99,6 +116,7 @@ export default function HomePage() {
       } catch (error) {
         if (!cancelled) {
           setPreferences(savedPrefs);
+          setLanguagePreferences(savedLangPrefs);
           setStorageError(
             error instanceof BookStorageError
               ? error.message
@@ -118,6 +136,18 @@ export default function HomePage() {
     };
   }, []);
 
+  function handleLanguagePreferencesChange(next: LanguagePreferences) {
+    setLanguagePreferences(next);
+    saveLanguagePreferences(next);
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("lang", next.appLanguage);
+      document.documentElement.setAttribute(
+        "dir",
+        getLanguageDirection(next.appLanguage)
+      );
+    }
+  }
+
   useEffect(() => {
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-theme", preferences.theme);
@@ -128,26 +158,6 @@ export default function HomePage() {
   const activeMemory = activeBook
     ? memories[activeBook.id] ?? createEmptyMemory(activeBook.id)
     : undefined;
-
-  function focusMyBooks() {
-    setActiveBookId(null);
-    const section = document.getElementById("my-books");
-    section?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  function focusExploreStories() {
-    setActiveBookId(null);
-    const section = document.getElementById("explore-stories");
-    section?.scrollIntoView({ behavior: "smooth" });
-  }
-
-  function focusReadingAssistant() {
-    const section = document.getElementById("reading-assistant");
-    section?.scrollIntoView({ behavior: "smooth" });
-    window.setTimeout(() => {
-      passageInputRef.current?.focus();
-    }, 250);
-  }
 
   async function persistMemory(nextMemory: BookMemory) {
     setMemories((prev) => ({
@@ -445,22 +455,23 @@ export default function HomePage() {
     .filter((id): id is string => Boolean(id));
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader
-        theme={preferences.theme}
-        onThemeChange={(theme) =>
-          handlePreferencesChange({ ...preferences, theme })
-        }
-      />
+    <I18nProvider
+      languagePreferences={languagePreferences}
+      onChangeLanguagePreferences={handleLanguagePreferencesChange}
+    >
+      <div
+        dir={getLanguageDirection(languagePreferences.appLanguage)}
+        className="flex min-h-screen flex-col"
+      >
+        <SiteHeader
+          theme={preferences.theme}
+          onThemeChange={(theme) =>
+            handlePreferencesChange({ ...preferences, theme })
+          }
+        />
 
-      <main className="flex-1">
-        {!activeBook && (
-          <LandingHero
-            onStartReading={focusMyBooks}
-            onTryAssistant={focusReadingAssistant}
-            onExploreStories={focusExploreStories}
-          />
-        )}
+        <main className="flex-1">
+          {!activeBook && <LandingHero />}
 
         {activeBook ? (
           <div className="pt-6">
@@ -527,6 +538,7 @@ export default function HomePage() {
           <p>Every Page, A New Possibility.</p>
         </div>
       </footer>
-    </div>
+      </div>
+    </I18nProvider>
   );
 }

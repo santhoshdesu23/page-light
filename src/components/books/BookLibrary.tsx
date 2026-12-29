@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Archive, BookMarked, Loader2 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import type {
   BookCollection,
   BookDocument,
@@ -73,14 +74,15 @@ export function BookLibrary({
 }: BookLibraryProps) {
   const [activeTab, setActiveTab] = useState<LibraryTab>("all");
 
+  const { dict } = useI18n();
   const activeBooks = books.filter((b) => !b.archived);
   const archivedBooks = books.filter((b) => Boolean(b.archived));
 
   const tabs: Array<{ id: LibraryTab; label: string; count: number }> = [
-    { id: "all", label: "All Books", count: activeBooks.length },
-    { id: "collections", label: "Collections", count: collections.length },
-    { id: "wishlist", label: "Wishlist", count: wishlist.length },
-    { id: "archived", label: "Archived", count: archivedBooks.length },
+    { id: "all", label: dict.library.allBooks, count: activeBooks.length },
+    { id: "collections", label: dict.library.collections, count: collections.length },
+    { id: "wishlist", label: dict.library.wishlist, count: wishlist.length },
+    { id: "archived", label: dict.library.archived, count: archivedBooks.length },
   ];
 
   return (
@@ -99,11 +101,10 @@ export function BookLibrary({
                 id="my-books-heading"
                 className="text-2xl font-bold tracking-tight text-[var(--pl-fg)]"
               >
-                My Books
+                {dict.library.title}
               </h2>
               <p className="mt-0.5 text-sm text-[var(--pl-muted)]">
-                Your imported books, collections, wishlist, and archives are saved
-                locally in this browser.
+                {dict.library.subtitle}
               </p>
             </div>
 

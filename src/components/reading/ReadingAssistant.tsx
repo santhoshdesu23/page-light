@@ -9,13 +9,19 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
 import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
+import { getLanguageDisplayName, resolveLanguageCode } from "@/lib/i18n/languages";
+import {
+  getLanguageDirection,
+  isNarrationSupported,
+} from "@/lib/i18n/language-capabilities";
 import { useAudioPlayback } from "@/lib/voice/useAudioPlayback";
 import type { VoiceLanguageCode } from "@/lib/voice/types";
 import { getSpeakersForLanguage } from "@/lib/voice/voice-config";
 import {
-  ALLOWED_LANGUAGES,
   MAX_PASSAGE_LENGTH,
   MAX_QUESTION_LENGTH,
 } from "@/lib/validation/reading-assistant";
@@ -45,16 +51,22 @@ export function ReadingAssistant({
   initialPassage = "",
   autoFocusQuestion = false,
 }: ReadingAssistantProps) {
+  const { dict, languagePreferences } = useI18n();
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [passage, setPassage] = useState(initialPassage);
   const [question, setQuestion] = useState("");
-  const [language, setLanguage] = useState<SupportedLanguage>("English");
+  const [language, setLanguage] = useState<SupportedLanguage>(
+    languagePreferences.aiResponseLanguage
+  );
   const [isLoading, setIsLoading] = useState(false);
+  const [isTranslatingForAudio, setIsTranslatingForAudio] = useState(false);
   const [result, setResult] = useState<ReadingAssistantResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const isSubmittingRef = useRef(false);
-  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>("en-IN");
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>(
+    languagePreferences.narrationLanguage
+  );
   const [speakerId, setSpeakerId] = useState<string>(
     () => getSpeakersForLanguage("en-IN")[0]?.id ?? "aparna_en_companion"
   );
@@ -331,36 +343,28 @@ export function ReadingAssistant({
               </div>
             </div>
 
-            <fieldset>
-              <legend className="text-sm font-semibold text-[var(--pl-fg)]">
-                Explanation language
-              </legend>
-              <div className="mt-2 inline-flex rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] p-1">
-                {ALLOWED_LANGUAGES.map((lang) => {
-                  const isSelected = language === lang;
-                  return (
-                    <label
-                      key={lang}
-                      className={`cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                        isSelected
-                          ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
-                          : "text-[var(--pl-muted)] hover:text-[var(--pl-fg)]"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="language"
-                        value={lang}
-                        checked={isSelected}
-                        onChange={() => setLanguage(lang)}
-                        className="sr-only"
-                      />
-                      {lang}
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+            <div>
+              <LanguageSelector
+                id="reading-assistant-lang"
+                label={dict.assistant.responseLanguageLabel}
+                value={resolveLanguageCode(language) ?? "en-IN"}
+                capability="chat"
+                supportedBadgeLabel={dict.settings.directChatBadge}
+                unsupportedBadgeLabel={dict.settings.translatedChatBadge}
+                searchPlaceholder={dict.settings.searchLanguagePlaceholder}
+                onChange={(code) => {
+                  const nextCode = code as VoiceLanguageCode;
+                  setLanguage(nextCode);
+                  if (isNarrationSupported(nextCode)) {
+                    setVoiceLang(nextCode);
+                    const firstSpeaker = getSpeakersForLanguage(nextCode)[0];
+                    if (firstSpeaker) setSpeakerId(firstSpeaker.id);
+                  } else {
+                    setVoiceLang(nextCode);
+                  }
+                }}
+              />
+            </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
@@ -403,7 +407,10 @@ export function ReadingAssistant({
               </h3>
               {result && (
                 <span className="rounded-full bg-[var(--pl-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--pl-accent)]">
-                  {result.language} · {result.model}
+                  {getLanguageDisplayName(
+                    result.languageCode ?? resolveLanguageCode(result.language) ?? "en-IN"
+                  )}{" "}
+                  · {result.model}
                 </span>
               )}
             </div>
@@ -452,36 +459,82 @@ export function ReadingAssistant({
 
             {!isLoading && !errorMessage && result && (
               <div className="mt-4 flex-1 space-y-4">
-                <div className="whitespace-pre-wrap text-base leading-relaxed text-[var(--pl-fg)]">
+                {(result.pipeline === "translated" || result.fallbackToEnglish) && (
+                  <p className="rounded-lg border border-[var(--pl-border)] bg-[var(--pl-surface-muted)] px-3 py-2 text-xs text-[var(--pl-muted)]">
+                    {result.notice ?? dict.assistant.translatedPipelineNote}
+                  </p>
+                )}
+                <div
+                  dir={getLanguageDirection(result.languageCode ?? result.language)}
+                  className="whitespace-pre-wrap text-base leading-relaxed text-[var(--pl-fg)]"
+                >
                   {result.answer}
                 </div>
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      const targetLang: VoiceLanguageCode =
-                        result.language === "Telugu" ? "te-IN" : "en-IN";
-                      setVoiceLang(targetLang);
-                      const chosenSpeaker =
-                        targetLang === voiceLang
-                          ? speakerId
-                          : getSpeakersForLanguage(targetLang)[0]?.id ??
-                            speakerId;
-                      setSpeakerId(chosenSpeaker);
-                      void startNarration({
-                        text: result.answer,
-                        label: "AI Explanation",
-                        languageCode: targetLang,
-                        speaker: chosenSpeaker,
-                        pace,
-                      });
+                    disabled={isTranslatingForAudio}
+                    onClick={async () => {
+                      const rawLang: VoiceLanguageCode =
+                        result.languageCode ??
+                        resolveLanguageCode(result.language) ??
+                        "en-IN";
+                      if (isNarrationSupported(rawLang)) {
+                        setVoiceLang(rawLang);
+                        const chosenSpeaker =
+                          rawLang === voiceLang
+                            ? speakerId
+                            : getSpeakersForLanguage(rawLang)[0]?.id ??
+                              speakerId;
+                        setSpeakerId(chosenSpeaker);
+                        void startNarration({
+                          text: result.answer,
+                          label: "AI Explanation",
+                          languageCode: rawLang,
+                          speaker: chosenSpeaker,
+                          pace,
+                        });
+                      } else {
+                        setVoiceLang(rawLang);
+                        setIsTranslatingForAudio(true);
+                        try {
+                          const res = await fetch("/api/translate", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              text: result.answer,
+                              sourceLanguage: rawLang,
+                              targetLanguage: "en-IN",
+                            }),
+                          });
+                          const data = (await res.json()) as {
+                            translatedText?: string;
+                          };
+                          const enText = data.translatedText || result.answer;
+                          const enSpeaker =
+                            getSpeakersForLanguage("en-IN")[0]?.id ??
+                            "aparna_en_companion";
+                          setVoiceLang("en-IN");
+                          setSpeakerId(enSpeaker);
+                          void startNarration({
+                            text: enText,
+                            label: "AI Explanation (English)",
+                            languageCode: "en-IN",
+                            speaker: enSpeaker,
+                            pace,
+                          });
+                        } finally {
+                          setIsTranslatingForAudio(false);
+                        }
+                      }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] disabled:opacity-60 cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
-                    <span>Listen to Answer</span>
+                    <span>{dict.voice.listenToAnswer}</span>
                   </button>
-                  {audioState.status !== "idle" && (
+                  {(audioState.status !== "idle" ||
+                    !isNarrationSupported(voiceLang)) && (
                     <AudioNarrationBar
                       state={audioState}
                       languageCode={voiceLang}
@@ -493,6 +546,38 @@ export function ReadingAssistant({
                       onPause={pauseAudio}
                       onResume={() => void resumeAudio()}
                       onStop={stopAudio}
+                      isTranslatingForAudio={isTranslatingForAudio}
+                      onListenInEnglish={async () => {
+                        setIsTranslatingForAudio(true);
+                        try {
+                          const res = await fetch("/api/translate", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              text: result.answer,
+                              sourceLanguage: voiceLang,
+                              targetLanguage: "en-IN",
+                            }),
+                          });
+                          const data = (await res.json()) as {
+                            translatedText?: string;
+                          };
+                          const enSpeaker =
+                            getSpeakersForLanguage("en-IN")[0]?.id ??
+                            "aparna_en_companion";
+                          setVoiceLang("en-IN");
+                          setSpeakerId(enSpeaker);
+                          void startNarration({
+                            text: data.translatedText || result.answer,
+                            label: "AI Explanation (English)",
+                            languageCode: "en-IN",
+                            speaker: enSpeaker,
+                            pace,
+                          });
+                        } finally {
+                          setIsTranslatingForAudio(false);
+                        }
+                      }}
                       onReplay={replayAudio}
                     />
                   )}

@@ -1,11 +1,25 @@
-export type VoiceLanguageCode = "en-IN" | "te-IN";
-export type SaarasLanguageOption = "auto" | VoiceLanguageCode;
+import type { PageLightLanguageCode } from "@/lib/i18n/types";
+
+export type VoiceLanguageCode = PageLightLanguageCode;
+export type BulbulLanguageCode =
+  | "en-IN"
+  | "hi-IN"
+  | "bn-IN"
+  | "gu-IN"
+  | "kn-IN"
+  | "ml-IN"
+  | "mr-IN"
+  | "od-IN"
+  | "pa-IN"
+  | "ta-IN"
+  | "te-IN";
+export type SaarasLanguageOption = "auto" | PageLightLanguageCode;
 export type SaarasMode = "transcribe" | "codemix";
 
 export interface VoiceOption {
   id: string;
   label: string;
-  languageCode: VoiceLanguageCode;
+  languageCode: BulbulLanguageCode | "multi";
 }
 
 export interface TranscribeResult {
@@ -17,7 +31,7 @@ export interface TranscribeResult {
 
 export interface SpeakRequest {
   text: string;
-  languageCode: VoiceLanguageCode;
+  languageCode: BulbulLanguageCode;
   speaker?: string;
   pace?: number;
 }

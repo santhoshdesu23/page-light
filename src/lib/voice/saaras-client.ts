@@ -1,3 +1,6 @@
+import { resolveLanguageCode } from "@/lib/i18n/languages";
+import { isSpeechInputSupported } from "@/lib/i18n/language-capabilities";
+import type { PageLightLanguageCode } from "@/lib/i18n/types";
 import {
   VoiceError,
   type SaarasLanguageOption,
@@ -40,9 +43,14 @@ export interface TranscribeOptions {
 
 export function mapSaarasLanguageCode(
   language?: SaarasLanguageOption | string | null
-): "unknown" | "en-IN" | "te-IN" {
-  if (language === "en-IN") return "en-IN";
-  if (language === "te-IN") return "te-IN";
+): "unknown" | PageLightLanguageCode {
+  if (!language || language === "auto" || language === "unknown") {
+    return "unknown";
+  }
+  const resolved = resolveLanguageCode(language);
+  if (resolved && isSpeechInputSupported(resolved)) {
+    return resolved;
+  }
   return "unknown";
 }
 

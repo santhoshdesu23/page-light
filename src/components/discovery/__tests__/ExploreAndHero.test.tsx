@@ -8,13 +8,7 @@ import { convertStoryToBook } from "@/lib/discovery/story-to-book";
 
 describe("LandingHero & SiteHeader statuses", () => {
   it("marks all 4 homepage capabilities Available now with no Planned labels", () => {
-    render(
-      <LandingHero
-        onStartReading={vi.fn()}
-        onTryAssistant={vi.fn()}
-        onExploreStories={vi.fn()}
-      />
-    );
+    render(<LandingHero />);
 
     const availableBadges = screen.getAllByText(/available now/i);
     expect(availableBadges).toHaveLength(4);

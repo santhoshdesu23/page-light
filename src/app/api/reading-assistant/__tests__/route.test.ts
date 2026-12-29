@@ -96,7 +96,9 @@ describe("POST /api/reading-assistant", () => {
     expect(data).toEqual({
       answer: "This passage contrasts hope and despair.",
       language: "English",
+      languageCode: "en-IN",
       model: "sarvam-105b",
+      pipeline: "direct",
       taskType: "explain",
       usage: { promptTokens: 42, completionTokens: 15, totalTokens: 57 },
     });

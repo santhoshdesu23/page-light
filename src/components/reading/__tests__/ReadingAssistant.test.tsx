@@ -19,8 +19,9 @@ describe("ReadingAssistant", () => {
     expect(
       screen.getByLabelText(/what would you like to understand/i)
     ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
-    expect(screen.getByRole("radio", { name: "Telugu" })).not.toBeChecked();
+    expect(
+      screen.getByRole("button", { name: /explanation language/i })
+    ).toHaveTextContent("English");
     expect(
       screen.getByRole("button", { name: /explain with sarvam ai/i })
     ).toBeInTheDocument();
@@ -127,7 +128,10 @@ describe("ReadingAssistant", () => {
         target: { value: "Explain in Telugu" },
       }
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Telugu" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /explanation language/i })
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Telugu/i }));
     fireEvent.click(
       screen.getByRole("button", { name: /explain with sarvam ai/i })
     );

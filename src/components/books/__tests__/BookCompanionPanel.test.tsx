@@ -177,7 +177,10 @@ describe("BookCompanionPanel", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Telugu" }));
+    fireEvent.click(
+      document.getElementById("companion-ai-language") as HTMLElement
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Telugu/i }));
     fireEvent.click(screen.getByRole("tab", { name: /summarise/i }));
     fireEvent.click(
       screen.getByRole("button", { name: /summarise this section/i })
@@ -189,6 +192,6 @@ describe("BookCompanionPanel", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const savedSummary = (onUpdateMemory.mock.calls[0][0] as BookMemory)
       .sectionSummaries[0];
-    expect(savedSummary.language).toBe("Telugu");
+    expect(savedSummary.language).toBe("te-IN");
   });
 });

@@ -14,7 +14,11 @@ import {
   Trash2,
   Volume2,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
+import { resolveLanguageCode } from "@/lib/i18n/languages";
+import type { PageLightLanguageCode } from "@/lib/i18n/types";
 import type { BookDocument } from "@/lib/books/types";
 import type { VoiceLanguageCode } from "@/lib/voice/types";
 import { getEligibleVisitedPages, hashContent } from "@/lib/memory/history";
@@ -32,7 +36,6 @@ import type {
   SectionSummary,
   SummaryLength,
 } from "@/lib/memory/types";
-import { ALLOWED_LANGUAGES } from "@/lib/validation/reading-assistant";
 import type {
   ReadingAssistantErrorResponse,
   ReadingAssistantResponse,
@@ -122,8 +125,11 @@ export function BookCompanionPanel({
   onJumpToPage,
   onNarrate,
 }: BookCompanionPanelProps) {
+  const { dict, languagePreferences } = useI18n();
   const [activeTab, setActiveTab] = useState<CompanionTab>("ask");
-  const [language, setLanguage] = useState<SupportedLanguage>("English");
+  const [language, setLanguage] = useState<SupportedLanguage>(
+    languagePreferences.aiResponseLanguage
+  );
   const [summaryLength, setSummaryLength] = useState<SummaryLength>("quick");
   const [question, setQuestion] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -157,12 +163,13 @@ export function BookCompanionPanel({
     .join("\n\n");
 
   const sectionHash = hashContent(sectionTextForHash);
+  const normalizedLang = resolveLanguageCode(language) ?? "en-IN";
   const cachedSummary: SectionSummary | undefined = currentSection
     ? memory.sectionSummaries.find(
         (s) =>
           s.sectionIdentifier === currentSection.id &&
           s.length === summaryLength &&
-          s.language === language &&
+          (resolveLanguageCode(s.language) ?? s.language) === normalizedLang &&
           s.contentHash === sectionHash
       )
     : undefined;
@@ -181,7 +188,7 @@ export function BookCompanionPanel({
   const cachedRecap: CachedRecap | undefined = memory.cachedRecaps.find(
     (r) =>
       r.upToPage === currentPage &&
-      r.language === language &&
+      (resolveLanguageCode(r.language) ?? r.language) === normalizedLang &&
       r.contentHash === recapHash
   );
 
@@ -436,25 +443,21 @@ export function BookCompanionPanel({
       className="flex flex-col rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-bg)] p-4 shadow-xs sm:p-5"
     >
       <div className="border-b border-[var(--pl-border)] pb-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-bold text-[var(--pl-fg)]">
-            Your Book Companion
+            {dict.companion.title}
           </h3>
-          <div className="inline-flex rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] p-0.5">
-            {ALLOWED_LANGUAGES.map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => setLanguage(lang)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium cursor-pointer ${
-                  language === lang
-                    ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
-                    : "text-[var(--pl-muted)] hover:text-[var(--pl-fg)]"
-                }`}
-              >
-                {lang}
-              </button>
-            ))}
+          <div className="w-48">
+            <LanguageSelector
+              id="companion-ai-language"
+              value={normalizedLang}
+              capability="chat"
+              compact
+              supportedBadgeLabel={dict.settings.directChatBadge}
+              unsupportedBadgeLabel={dict.settings.translatedChatBadge}
+              searchPlaceholder={dict.settings.searchLanguagePlaceholder}
+              onChange={(code) => setLanguage(code as PageLightLanguageCode)}
+            />
           </div>
         </div>
         <p className="mt-1 text-xs text-[var(--pl-muted)]">

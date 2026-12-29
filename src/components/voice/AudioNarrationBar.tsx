@@ -9,6 +9,8 @@ import {
   Square,
   Volume2,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { getNativeNarrationLanguages, isNarrationSupported } from "@/lib/i18n/language-capabilities";
 import type { AudioPlaybackState } from "@/lib/voice/useAudioPlayback";
 import type { VoiceLanguageCode } from "@/lib/voice/types";
 import { getSpeakersForLanguage } from "@/lib/voice/voice-config";
@@ -25,6 +27,8 @@ interface AudioNarrationBarProps {
   onResume: () => void;
   onStop: () => void;
   onReplay: () => void;
+  onListenInEnglish?: () => void;
+  isTranslatingForAudio?: boolean;
 }
 
 export function AudioNarrationBar({
@@ -39,8 +43,15 @@ export function AudioNarrationBar({
   onResume,
   onStop,
   onReplay,
+  onListenInEnglish,
+  isTranslatingForAudio = false,
 }: AudioNarrationBarProps) {
-  const speakers = getSpeakersForLanguage(languageCode);
+  const { dict } = useI18n();
+  const nativeSupported = isNarrationSupported(languageCode);
+  const nativeLanguages = getNativeNarrationLanguages();
+  const speakers = getSpeakersForLanguage(
+    nativeSupported ? languageCode : "en-IN"
+  );
   const progressPct =
     state.totalChunks > 0
       ? Math.round(((state.currentChunkIndex + 1) / state.totalChunks) * 100)
@@ -72,9 +83,11 @@ export function AudioNarrationBar({
           </label>
           <select
             id="tts-lang-select"
-            value={languageCode}
+            value={nativeSupported ? languageCode : "unsupported"}
             onChange={(e) => {
-              const nextLang = e.target.value as VoiceLanguageCode;
+              const val = e.target.value;
+              if (val === "unsupported") return;
+              const nextLang = val as VoiceLanguageCode;
               onLanguageChange(nextLang);
               const firstSpeaker = getSpeakersForLanguage(nextLang)[0];
               if (firstSpeaker) {
@@ -83,8 +96,16 @@ export function AudioNarrationBar({
             }}
             className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--pl-fg)]"
           >
-            <option value="en-IN">English (en-IN)</option>
-            <option value="te-IN">Telugu (te-IN)</option>
+            {!nativeSupported && (
+              <option value="unsupported" disabled>
+                {languageCode} (No native voice)
+              </option>
+            )}
+            {nativeLanguages.map((lang) => (
+              <option key={lang.code} value={lang.code}>
+                {lang.englishName} ({lang.nativeName})
+              </option>
+            ))}
           </select>
 
           <label className="sr-only" htmlFor="tts-speaker-select">
@@ -119,6 +140,29 @@ export function AudioNarrationBar({
         </div>
       </div>
 
+      {!nativeSupported && (
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pl-border)] bg-[var(--pl-surface-muted)] px-3 py-2">
+          <span className="text-[11px] text-[var(--pl-fg)]">
+            {dict.voice.nativeNarrationUnsupported}
+          </span>
+          {onListenInEnglish && (
+            <button
+              type="button"
+              disabled={isTranslatingForAudio}
+              onClick={onListenInEnglish}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1 text-[11px] font-semibold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)] disabled:opacity-60 cursor-pointer"
+            >
+              {isTranslatingForAudio ? (
+                <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span>{dict.voice.listenInEnglish}</span>
+            </button>
+          )}
+        </div>
+      )}
+
       {state.status !== "idle" && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pl-border)] pt-2.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -133,10 +177,10 @@ export function AudioNarrationBar({
               <button
                 type="button"
                 onClick={onPause}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--pl-accent-hover)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)] cursor-pointer"
               >
                 <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Pause</span>
+                <span>{dict.voice.pause}</span>
               </button>
             )}
 
@@ -144,10 +188,10 @@ export function AudioNarrationBar({
               <button
                 type="button"
                 onClick={onResume}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--pl-accent-hover)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)] cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{state.needsManualPlay ? "Tap to Play" : "Resume"}</span>
+                <span>{state.needsManualPlay ? "Tap to Play" : dict.voice.resume}</span>
               </button>
             )}
 
@@ -157,7 +201,7 @@ export function AudioNarrationBar({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Stop</span>
+              <span>{dict.voice.stop}</span>
             </button>
 
             <button
@@ -166,13 +210,13 @@ export function AudioNarrationBar({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Replay</span>
+              <span>{dict.voice.replay}</span>
             </button>
           </div>
 
           {state.totalChunks > 0 && (
             <div className="w-36">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6E0D4]">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--pl-border)]">
                 <div
                   className="h-full bg-[var(--pl-accent)] transition-all"
                   style={{ width: `${progressPct}%` }}
@@ -186,7 +230,7 @@ export function AudioNarrationBar({
       {state.status === "error" && state.errorMessage && (
         <div
           role="alert"
-          className="mt-2.5 flex items-center gap-2 rounded-lg border border-[#F2B8B5] bg-[#FEF3F2] px-3 py-2 text-[#912018]"
+          className="mt-2.5 flex items-center gap-2 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] px-3 py-2 text-[var(--pl-danger-fg)]"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{state.errorMessage}</span>

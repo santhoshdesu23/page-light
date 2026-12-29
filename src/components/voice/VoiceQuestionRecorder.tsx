@@ -10,6 +10,8 @@ import {
   Square,
   X,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import type { SaarasLanguageOption, TranscribeResult } from "@/lib/voice/types";
 import {
   SAARAS_MAX_DURATION_SECONDS,
@@ -61,8 +63,11 @@ function formatSeconds(sec: number): string {
 export function VoiceQuestionRecorder({
   onUseTranscript,
 }: VoiceQuestionRecorderProps) {
+  const { dict, languagePreferences } = useI18n();
   const [phase, setPhase] = useState<RecorderPhase>("idle");
-  const [language, setLanguage] = useState<SaarasLanguageOption>("auto");
+  const [language, setLanguage] = useState<SaarasLanguageOption>(
+    languagePreferences.voiceInputLanguage
+  );
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [transcript, setTranscript] = useState("");
   const [detectedLang, setDetectedLang] = useState<string | null>(null);
@@ -344,13 +349,15 @@ export function VoiceQuestionRecorder({
     setTranscript("");
   }
 
-  const isBusy =
+  const isVoiceBusy =
     phase === "requesting_permission" ||
     phase === "recording" ||
     phase === "stopping" ||
     phase === "finalizing_audio" ||
     phase === "ready_to_upload" ||
     phase === "transcribing";
+
+  void isVoiceBusy;
 
   const remainingSeconds = Math.max(
     0,
@@ -361,33 +368,31 @@ export function VoiceQuestionRecorder({
     <div className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-[var(--pl-fg)]">
-          Ask PageLight using your voice
+          {dict.voice.askWithVoiceTitle}
         </span>
 
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="stt-lang-select">
-            Voice question language
-          </label>
-          <select
-            id="stt-lang-select"
-            value={language}
-            disabled={isBusy}
-            onChange={(e) => setLanguage(e.target.value as SaarasLanguageOption)}
-            className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-2 py-1 text-[11px] font-medium text-[var(--pl-fg)]"
-          >
-            <option value="auto">Auto Detect</option>
-            <option value="en-IN">English (en-IN)</option>
-            <option value="te-IN">Telugu (te-IN)</option>
-          </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-44">
+            <LanguageSelector
+              id="stt-lang-select"
+              value={language}
+              includeAuto
+              autoLabel={dict.settings.autoDetect}
+              capability="speech"
+              compact
+              searchPlaceholder={dict.settings.searchLanguagePlaceholder}
+              onChange={(code) => setLanguage(code as SaarasLanguageOption)}
+            />
+          </div>
 
           {phase === "idle" && (
             <button
               type="button"
               onClick={() => void startRecording()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] px-3 py-1.5 font-semibold text-[var(--pl-accent)] hover:bg-[#D7EBE3] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] px-3 py-1.5 font-semibold text-[var(--pl-accent)] hover:opacity-90 cursor-pointer"
             >
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Ask with Voice</span>
+              <span>{dict.voice.askWithVoiceButton}</span>
             </button>
           )}
         </div>

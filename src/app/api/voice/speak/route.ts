@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { isNarrationSupported } from "@/lib/i18n/language-capabilities";
 import { synthesizeSpeechWithBulbul } from "@/lib/voice/bulbul-client";
-import { VoiceError, type VoiceLanguageCode } from "@/lib/voice/types";
+import { VoiceError, type BulbulLanguageCode } from "@/lib/voice/types";
 import {
-  ALLOWED_VOICE_LANGUAGES,
+  ALLOWED_BULBUL_LANGUAGES,
   BULBUL_MAX_CHARS,
 } from "@/lib/voice/voice-config";
 
@@ -55,10 +56,10 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!ALLOWED_VOICE_LANGUAGES.includes(languageCode as VoiceLanguageCode)) {
+  if (!isNarrationSupported(languageCode)) {
     return NextResponse.json(
       {
-        error: `languageCode must be one of: ${ALLOWED_VOICE_LANGUAGES.join(", ")}.`,
+        error: `languageCode must be one of: ${ALLOWED_BULBUL_LANGUAGES.join(", ")}.`,
         code: "VALIDATION_ERROR",
       },
       { status: 400, headers: { "X-Request-Id": requestId } }
@@ -68,7 +69,7 @@ export async function POST(request: Request) {
   try {
     const result = await synthesizeSpeechWithBulbul({
       text,
-      languageCode: languageCode as VoiceLanguageCode,
+      languageCode: languageCode as BulbulLanguageCode,
       speaker,
       pace,
     });

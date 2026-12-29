@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Compass } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import type { BookDocument } from "@/lib/books/types";
 import {
   filterStories,
@@ -56,6 +57,7 @@ export function ExploreStories({
   onAddStoryToWishlist,
   onReadStory,
 }: ExploreStoriesProps) {
+  const { dict } = useI18n();
   const [selectedInterests, setSelectedInterests] = useState<
     DiscoveryInterest[]
   >([]);
@@ -108,11 +110,11 @@ export function ExploreStories({
               id="explore-stories-heading"
               className="text-2xl font-bold tracking-tight text-[var(--pl-fg)]"
             >
-              Explore Stories
+              {dict.explore.title}
             </h2>
           </div>
           <p className="mt-1 text-sm text-[var(--pl-muted)]">
-            Discover something interesting to read today.
+            {dict.explore.subtitle}
           </p>
         </div>
 
@@ -124,7 +126,7 @@ export function ExploreStories({
 
         <div>
           <h3 className="text-base font-bold text-[var(--pl-fg)]">
-            Recommended for You
+            {dict.explore.recommendedForYou}
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recommendedStories.map((story) => (

@@ -8,6 +8,7 @@ import {
   Loader2,
   Upload,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { extractPdfFromFile } from "@/lib/books/pdf-extractor";
 import { createInitialProgress } from "@/lib/books/progress";
 import { saveBook } from "@/lib/books/storage";
@@ -25,6 +26,7 @@ interface BookUploadProps {
 }
 
 export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
+  const { dict } = useI18n();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -149,11 +151,10 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
     <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-6">
       <div>
         <h3 className="text-xl font-bold tracking-tight text-[var(--pl-fg)]">
-          Bring Your Next Book to Life
+          {dict.upload.title}
         </h3>
         <p className="mt-1 text-sm text-[var(--pl-muted)]">
-          Upload your PDF or TXT book and start reading with your personal AI
-          companion.
+          {dict.upload.subtitle}
         </p>
       </div>
 

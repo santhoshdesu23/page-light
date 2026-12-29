@@ -68,7 +68,8 @@ describe("transcribeAudioWithSaaras", () => {
     expect(mapSaarasLanguageCode("auto")).toBe("unknown");
     expect(mapSaarasLanguageCode("en-IN")).toBe("en-IN");
     expect(mapSaarasLanguageCode("te-IN")).toBe("te-IN");
-    expect(mapSaarasLanguageCode("English")).toBe("unknown");
+    expect(mapSaarasLanguageCode("English")).toBe("en-IN");
+    expect(mapSaarasLanguageCode("invalid-lang")).toBe("unknown");
   });
 
   it("strips ;codecs=opus before forwarding to Sarvam and maps auto to unknown", async () => {

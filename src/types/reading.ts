@@ -1,4 +1,6 @@
-export type SupportedLanguage = "English" | "Telugu";
+import type { PageLightLanguageCode } from "@/lib/i18n/types";
+
+export type SupportedLanguage = "English" | "Telugu" | PageLightLanguageCode;
 
 export type ReadingTaskType =
   | "explain"
@@ -11,6 +13,7 @@ export interface ReadingAssistantRequest {
   passage: string;
   question: string;
   language: SupportedLanguage;
+  sourceLanguage?: PageLightLanguageCode;
   taskType?: ReadingTaskType;
   bookTitle?: string;
   summaryLength?: "quick" | "detailed";
@@ -25,6 +28,10 @@ export interface ReadingAssistantUsage {
 export interface ReadingAssistantResponse {
   answer: string;
   language: SupportedLanguage;
+  languageCode?: PageLightLanguageCode;
+  pipeline?: "direct" | "translated";
+  fallbackToEnglish?: boolean;
+  notice?: string;
   model: string;
   taskType?: ReadingTaskType;
   usage?: ReadingAssistantUsage;

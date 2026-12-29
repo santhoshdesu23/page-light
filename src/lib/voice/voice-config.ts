@@ -1,5 +1,7 @@
+import { ALL_LANGUAGE_CODES } from "@/lib/i18n/languages";
 import {
   VoiceError,
+  type BulbulLanguageCode,
   type SaarasMode,
   type VoiceLanguageCode,
   type VoiceOption,
@@ -39,8 +41,20 @@ export const BULBUL_SAFE_CHUNK_CHARS = 2200;
 export const BULBUL_MIN_PACE = 0.5;
 export const BULBUL_MAX_PACE = 2.0;
 
-export const ALLOWED_VOICE_LANGUAGES: readonly VoiceLanguageCode[] = [
+export const ALLOWED_VOICE_LANGUAGES: readonly VoiceLanguageCode[] =
+  ALL_LANGUAGE_CODES;
+
+export const ALLOWED_BULBUL_LANGUAGES: readonly BulbulLanguageCode[] = [
   "en-IN",
+  "hi-IN",
+  "bn-IN",
+  "gu-IN",
+  "kn-IN",
+  "ml-IN",
+  "mr-IN",
+  "od-IN",
+  "pa-IN",
+  "ta-IN",
   "te-IN",
 ];
 
@@ -102,6 +116,21 @@ export const VERIFIED_BULBUL_SPEAKERS: readonly VoiceOption[] = [
     label: "Lavanya (Telugu · Stories)",
     languageCode: "te-IN",
   },
+  {
+    id: "kavya_hi_conversational",
+    label: "Kavya (Hindi · Conversational)",
+    languageCode: "hi-IN",
+  },
+  {
+    id: "ishita_hi_devotional",
+    label: "Ishita (Hindi · Narration)",
+    languageCode: "hi-IN",
+  },
+  {
+    id: "shubh_enhi_ads",
+    label: "Shubh (Default · Multilingual)",
+    languageCode: "multi",
+  },
 ];
 
 const SPEAKER_ID_SET = new Set(VERIFIED_BULBUL_SPEAKERS.map((s) => s.id));
@@ -109,8 +138,12 @@ const SPEAKER_ID_SET = new Set(VERIFIED_BULBUL_SPEAKERS.map((s) => s.id));
 export function getSpeakersForLanguage(
   languageCode: VoiceLanguageCode
 ): VoiceOption[] {
-  return VERIFIED_BULBUL_SPEAKERS.filter(
+  const exact = VERIFIED_BULBUL_SPEAKERS.filter(
     (speaker) => speaker.languageCode === languageCode
+  );
+  if (exact.length > 0) return exact;
+  return VERIFIED_BULBUL_SPEAKERS.filter(
+    (speaker) => speaker.languageCode === "multi"
   );
 }
 
@@ -133,15 +166,18 @@ export function resolveBulbulSpeaker(
   const envSpeaker =
     languageCode === "te-IN"
       ? process.env.SARVAM_BULBUL_TE_SPEAKER?.trim()
-      : process.env.SARVAM_BULBUL_EN_SPEAKER?.trim();
+      : languageCode === "en-IN"
+        ? process.env.SARVAM_BULBUL_EN_SPEAKER?.trim()
+        : undefined;
 
   if (envSpeaker && SPEAKER_ID_SET.has(envSpeaker)) {
     return envSpeaker;
   }
 
-  return languageCode === "te-IN"
-    ? "kavitha_te_narration"
-    : "aparna_en_companion";
+  if (languageCode === "te-IN") return "kavitha_te_narration";
+  if (languageCode === "en-IN") return "aparna_en_companion";
+  if (languageCode === "hi-IN") return "kavya_hi_conversational";
+  return "shubh_enhi_ads";
 }
 
 export function validateVoicePace(pace: unknown): number {

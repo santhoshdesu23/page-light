@@ -1,6 +1,8 @@
 "use client";
 
 import { Minus, Plus, RotateCcw } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { LanguageSettingsPanel } from "@/components/i18n/LanguageSettingsPanel";
 import {
   DEFAULT_PREFERENCES,
   FONT_SIZE_STEP,
@@ -43,13 +45,15 @@ export function ReadingSettings({
   preferences,
   onChange,
 }: ReadingSettingsProps) {
+  const { dict, languagePreferences, updateLanguagePreferences } = useI18n();
+
   return (
     <div
       aria-label="Reading accessibility settings"
-      className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 text-[var(--pl-fg)] shadow-sm"
+      className="space-y-4 rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 text-[var(--pl-fg)] shadow-sm"
     >
       <div className="flex items-center justify-between border-b border-[var(--pl-border)] pb-2.5">
-        <h3 className="text-sm font-semibold">Reading Settings</h3>
+        <h3 className="text-sm font-semibold">{dict.settings.readingSettings}</h3>
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_PREFERENCES })}
@@ -60,10 +64,10 @@ export function ReadingSettings({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div>
           <span className="block text-xs font-semibold text-[var(--pl-muted)]">
-            Font Size ({preferences.fontSize}px)
+            {dict.settings.fontSize} ({preferences.fontSize}px)
           </span>
           <div className="mt-2 inline-flex items-center gap-2">
             <button
@@ -108,7 +112,7 @@ export function ReadingSettings({
 
         <div>
           <span className="block text-xs font-semibold text-[var(--pl-muted)]">
-            Line Spacing
+            {dict.settings.lineSpacing}
           </span>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {LINE_SPACING_OPTIONS.map((option) => {
@@ -136,7 +140,7 @@ export function ReadingSettings({
 
         <div>
           <span className="block text-xs font-semibold text-[var(--pl-muted)]">
-            Reading Theme
+            {dict.settings.theme}
           </span>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {THEME_OPTIONS.map((option) => {
@@ -166,6 +170,11 @@ export function ReadingSettings({
           </div>
         </div>
       </div>
+
+      <LanguageSettingsPanel
+        preferences={languagePreferences}
+        onChange={updateLanguagePreferences}
+      />
     </div>
   );
 }

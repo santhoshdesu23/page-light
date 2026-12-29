@@ -1,10 +1,16 @@
+import { ALL_LANGUAGE_CODES, resolveLanguageCode } from "@/lib/i18n/languages";
 import type {
   ReadingAssistantRequest,
   ReadingTaskType,
   SupportedLanguage,
 } from "@/types/reading";
 
-export const ALLOWED_LANGUAGES: readonly SupportedLanguage[] = ["English", "Telugu"];
+export const ALLOWED_LANGUAGES: readonly SupportedLanguage[] = [
+  "English",
+  "Telugu",
+  ...ALL_LANGUAGE_CODES,
+];
+
 export const ALLOWED_TASK_TYPES: readonly ReadingTaskType[] = [
   "explain",
   "ask",
@@ -35,6 +41,11 @@ export function validateReadingAssistantInput(input: unknown): ValidationResult 
   const rawPassage = typeof record.passage === "string" ? record.passage.trim() : "";
   const rawQuestion = typeof record.question === "string" ? record.question.trim() : "";
   const rawLanguage = typeof record.language === "string" ? record.language.trim() : "";
+  const resolvedLanguage = resolveLanguageCode(rawLanguage);
+  const rawSourceLanguage =
+    typeof record.sourceLanguage === "string"
+      ? resolveLanguageCode(record.sourceLanguage) ?? undefined
+      : undefined;
   const rawTaskType =
     record.taskType === undefined
       ? "explain"
@@ -62,8 +73,9 @@ export function validateReadingAssistantInput(input: unknown): ValidationResult 
     fieldErrors.question = `Question must be ${MAX_QUESTION_LENGTH.toLocaleString()} characters or fewer.`;
   }
 
-  if (!ALLOWED_LANGUAGES.includes(rawLanguage as SupportedLanguage)) {
-    fieldErrors.language = `Language must be one of: ${ALLOWED_LANGUAGES.join(", ")}.`;
+  if (!resolvedLanguage) {
+    fieldErrors.language =
+      "Language must be English or one of the 22 supported Indian languages.";
   }
 
   if (!ALLOWED_TASK_TYPES.includes(rawTaskType as ReadingTaskType)) {
@@ -85,6 +97,7 @@ export function validateReadingAssistantInput(input: unknown): ValidationResult 
       passage: rawPassage,
       question: rawQuestion,
       language: rawLanguage as SupportedLanguage,
+      ...(rawSourceLanguage ? { sourceLanguage: rawSourceLanguage } : {}),
       taskType: rawTaskType as ReadingTaskType,
       ...(rawBookTitle ? { bookTitle: rawBookTitle } : {}),
       ...(rawSummaryLength ? { summaryLength: rawSummaryLength } : {}),

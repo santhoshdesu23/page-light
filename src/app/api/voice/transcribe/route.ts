@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSpeechInputSupported } from "@/lib/i18n/language-capabilities";
 import { transcribeAudioWithSaaras } from "@/lib/voice/saaras-client";
 import {
   VoiceError,
@@ -8,7 +9,6 @@ import {
 import {
   ALLOWED_AUDIO_EXTENSIONS,
   ALLOWED_SAARAS_MODES,
-  ALLOWED_VOICE_LANGUAGES,
   SAARAS_MAX_AUDIO_BYTES,
   SAARAS_MAX_DURATION_SECONDS,
   normalizeAudioMimeType,
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   if (
     rawLang !== "auto" &&
     rawLang !== "unknown" &&
-    !ALLOWED_VOICE_LANGUAGES.includes(rawLang as "en-IN" | "te-IN")
+    !isSpeechInputSupported(rawLang)
   ) {
     return NextResponse.json(
       { error: "Unsupported transcription language.", code: "VALIDATION_ERROR" },

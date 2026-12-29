@@ -4,15 +4,27 @@ import { useRef, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Copy,
+  Languages,
+  Loader2,
   SlidersHorizontal,
   Sparkles,
   Volume2,
+  X,
 } from "lucide-react";
+import { useI18n } from "@/components/i18n/I18nProvider";
+import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
-import { createEmptyMemory } from "@/lib/memory/history";
+import {
+  getLanguageDirection,
+  isNarrationSupported,
+} from "@/lib/i18n/language-capabilities";
+import type { PageLightLanguageCode } from "@/lib/i18n/types";
+import { createEmptyMemory, hashContent } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
 import { MAX_PASSAGE_LENGTH } from "@/lib/validation/reading-assistant";
 import type {
@@ -91,6 +103,7 @@ export function BookReader({
   onAskAI,
   onClose,
 }: BookReaderProps) {
+  const { dict, languagePreferences } = useI18n();
   const readerContentRef = useRef<HTMLDivElement | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showBookmarks, setShowBookmarks] = useState(false);
@@ -98,11 +111,28 @@ export function BookReader({
   const [selectedPassage, setSelectedPassage] = useState("");
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const [bookmarkFeedback, setBookmarkFeedback] = useState<string | null>(null);
-  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>("en-IN");
+  const [voiceLang, setVoiceLang] = useState<VoiceLanguageCode>(
+    languagePreferences.narrationLanguage
+  );
   const [speakerId, setSpeakerId] = useState<string>(
-    () => getSpeakersForLanguage("en-IN")[0]?.id ?? "aparna_en_companion"
+    () =>
+      getSpeakersForLanguage(
+        isNarrationSupported(languagePreferences.narrationLanguage)
+          ? languagePreferences.narrationLanguage
+          : "en-IN"
+      )[0]?.id ?? "aparna_en_companion"
   );
   const [pace, setPace] = useState<number>(1.0);
+  const [isTranslatingForAudio, setIsTranslatingForAudio] = useState(false);
+  const [showTranslationPanel, setShowTranslationPanel] = useState(false);
+  const [translationSourceText, setTranslationSourceText] = useState("");
+  const [translateTargetLang, setTranslateTargetLang] =
+    useState<PageLightLanguageCode>(languagePreferences.aiResponseLanguage);
+  const [translatedOutput, setTranslatedOutput] = useState("");
+  const [isTranslatingText, setIsTranslatingText] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
+  const [copiedTranslation, setCopiedTranslation] = useState(false);
+  const translationCacheRef = useRef<Map<string, string>>(new Map());
   const {
     state: audioState,
     startNarration,
@@ -193,6 +223,88 @@ export function BookReader({
       return;
     }
     onAskAI(trimmed);
+  }
+
+  async function runTranslation(
+    sourceText: string,
+    targetLang: PageLightLanguageCode
+  ) {
+    const cleaned = sourceText.trim();
+    if (!cleaned) {
+      setSelectionNotice("Select text or open a page with text to translate.");
+      return;
+    }
+
+    setTranslationSourceText(cleaned);
+    setShowTranslationPanel(true);
+    setTranslationError(null);
+    setCopiedTranslation(false);
+
+    const cacheKey = `${hashContent(cleaned)}:${targetLang}`;
+    const cached = translationCacheRef.current.get(cacheKey);
+    if (cached) {
+      setTranslatedOutput(cached);
+      return;
+    }
+
+    setIsTranslatingText(true);
+    try {
+      const response = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: cleaned,
+          sourceLanguage: "en-IN",
+          targetLanguage: targetLang,
+        }),
+      });
+      const data = (await response.json()) as {
+        translatedText?: string;
+        error?: string;
+      };
+      if (!response.ok || !data.translatedText) {
+        throw new Error(data.error || dict.reader.translationError);
+      }
+      translationCacheRef.current.set(cacheKey, data.translatedText);
+      setTranslatedOutput(data.translatedText);
+    } catch (error) {
+      setTranslationError(
+        error instanceof Error ? error.message : dict.reader.translationError
+      );
+    } finally {
+      setIsTranslatingText(false);
+    }
+  }
+
+  async function handleListenInEnglishFallback(rawText: string) {
+    const cleaned = rawText.trim();
+    if (!cleaned) return;
+    setIsTranslatingForAudio(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: cleaned,
+          sourceLanguage: voiceLang,
+          targetLanguage: "en-IN",
+        }),
+      });
+      const data = (await res.json()) as { translatedText?: string };
+      const enSpeaker =
+        getSpeakersForLanguage("en-IN")[0]?.id ?? "aparna_en_companion";
+      setVoiceLang("en-IN");
+      setSpeakerId(enSpeaker);
+      await startNarration({
+        text: data.translatedText || cleaned,
+        label: `${unitLabel} ${currentPage} (English)`,
+        languageCode: "en-IN",
+        speaker: enSpeaker,
+        pace,
+      });
+    } finally {
+      setIsTranslatingForAudio(false);
+    }
   }
 
   function handleBookmarkButton() {
@@ -382,6 +494,23 @@ export function BookReader({
             <button
               type="button"
               onClick={() =>
+                void runTranslation(
+                  selectedPassage.trim() || pageData?.content || "",
+                  translateTargetLang
+                )
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
+            >
+              <Languages className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
+              <span>
+                {selectedPassage.trim()
+                  ? dict.reader.translateSelection
+                  : dict.reader.translatePage}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
                 handleNarrate(
                   pageData?.content ?? "",
                   `${unitLabel} ${currentPage}`
@@ -390,7 +519,7 @@ export function BookReader({
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
             >
               <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
-              <span>Listen to This Page</span>
+              <span>{dict.voice.listenToPage}</span>
             </button>
             <button
               type="button"
@@ -398,7 +527,7 @@ export function BookReader({
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#2B5B4E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#21473D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Ask PageLight AI</span>
+              <span>{dict.reader.askAiAboutSelection}</span>
             </button>
           </div>
         </div>
@@ -416,8 +545,118 @@ export function BookReader({
             onResume={() => void resumeAudio()}
             onStop={stopAudio}
             onReplay={replayAudio}
+            isTranslatingForAudio={isTranslatingForAudio}
+            onListenInEnglish={() =>
+              void handleListenInEnglishFallback(
+                selectedPassage.trim() || pageData?.content || ""
+              )
+            }
           />
         </div>
+
+        {showTranslationPanel && (
+          <div
+            aria-label="Passage translation panel"
+            className="mt-3 rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 text-xs text-[var(--pl-fg)] shadow-xs"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--pl-border)] pb-3">
+              <div className="flex items-center gap-2">
+                <Languages className="h-4 w-4 text-[var(--pl-accent)]" aria-hidden="true" />
+                <span className="text-sm font-semibold">
+                  {dict.reader.targetLanguage}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-56">
+                  <LanguageSelector
+                    id="reader-translate-target"
+                    value={translateTargetLang}
+                    compact
+                    searchPlaceholder={dict.settings.searchLanguagePlaceholder}
+                    onChange={(code) => {
+                      const nextLang = code as PageLightLanguageCode;
+                      setTranslateTargetLang(nextLang);
+                      void runTranslation(translationSourceText, nextLang);
+                    }}
+                  />
+                </div>
+                {translatedOutput && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(translatedOutput);
+                      setCopiedTranslation(true);
+                      window.setTimeout(() => setCopiedTranslation(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-2.5 py-1.5 font-medium hover:bg-[var(--pl-surface-muted)] cursor-pointer"
+                  >
+                    {copiedTranslation ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {copiedTranslation
+                        ? dict.common.copied
+                        : dict.reader.copyTranslation}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onAskAI(translationSourceText)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--pl-accent)] px-2.5 py-1.5 font-semibold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)] cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{dict.reader.askAiAboutSelection}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={dict.common.close}
+                  onClick={() => setShowTranslationPanel(false)}
+                  className="rounded-lg p-1.5 text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="rounded-lg border border-[var(--pl-border)] bg-[var(--pl-bg)] p-3">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pl-muted)]">
+                  {dict.reader.originalText}
+                </p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--pl-fg)]">
+                  {translationSourceText}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-[var(--pl-border)] bg-[var(--pl-bg)] p-3">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--pl-muted)]">
+                  {dict.reader.translatedText}
+                </p>
+                {isTranslatingText ? (
+                  <div className="flex items-center gap-2 py-4 text-sm text-[var(--pl-accent)]">
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    <span>{dict.reader.translating}</span>
+                  </div>
+                ) : translationError ? (
+                  <p className="text-sm text-[var(--pl-danger-fg)]">
+                    {translationError}
+                  </p>
+                ) : (
+                  <p
+                    dir={getLanguageDirection(translateTargetLang)}
+                    className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--pl-fg)]"
+                  >
+                    {translatedOutput}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {selectionNotice && (
           <p
