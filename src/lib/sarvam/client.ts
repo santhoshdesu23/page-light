@@ -47,6 +47,7 @@ export interface SarvamCallOptions {
   timeoutMs?: number;
   temperature?: number;
   maxTokens?: number;
+  reasoningEffort?: "none" | "low" | "medium" | "high";
   fetchImpl?: typeof fetch;
   requestId?: string;
   retryDelayMs?: number;
@@ -72,6 +73,9 @@ export async function createSarvamChatCompletion(
     messages,
     temperature: options.temperature ?? 0.3,
     max_tokens: options.maxTokens ?? 4096,
+    ...(options.reasoningEffort
+      ? { reasoning_effort: options.reasoningEffort }
+      : {}),
   };
 
   let lastError: SarvamError | null = null;

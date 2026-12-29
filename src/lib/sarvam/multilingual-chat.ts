@@ -46,7 +46,8 @@ export async function runMultilingualSarvamChat(
     ];
     const result = await createSarvamChatCompletion(messages, {
       temperature: options.temperature,
-      maxTokens: options.maxTokens,
+      maxTokens: options.expectJson ? 6000 : options.maxTokens,
+      reasoningEffort: options.expectJson ? "low" : undefined,
       requestId: options.requestId,
     });
     return {
@@ -83,7 +84,8 @@ export async function runMultilingualSarvamChat(
   ];
   const result = await createSarvamChatCompletion(messages, {
     temperature: options.temperature,
-    maxTokens: options.maxTokens,
+    maxTokens: options.expectJson ? 6000 : options.maxTokens,
+    reasoningEffort: options.expectJson ? "low" : undefined,
     requestId: options.requestId,
   });
 

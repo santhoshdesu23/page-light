@@ -10,6 +10,7 @@ export interface SarvamChatCompletionRequest {
   messages: SarvamChatMessage[];
   temperature?: number;
   max_tokens?: number;
+  reasoning_effort?: "none" | "low" | "medium" | "high";
 }
 
 export interface SarvamChatChoice {
