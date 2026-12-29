@@ -71,7 +71,7 @@ export async function createSarvamChatCompletion(
     model: config.model,
     messages,
     temperature: options.temperature ?? 0.3,
-    max_tokens: options.maxTokens ?? 2048,
+    max_tokens: options.maxTokens ?? 4096,
   };
 
   let lastError: SarvamError | null = null;
