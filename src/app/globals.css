@@ -1,18 +1,85 @@
 @import "tailwindcss";
 
-:root {
-  --background: #faf8f4;
-  --foreground: #1e1b18;
-  --surface: #ffffff;
-  --muted: #575049;
-  --border: #e6e0d4;
-  --accent: #2b5b4e;
-  --accent-hover: #21473d;
+:root,
+[data-theme="paper"] {
+  --pl-bg: #faf8f4;
+  --pl-surface: #ffffff;
+  --pl-surface-muted: #f3efe6;
+  --pl-fg: #1e1b18;
+  --pl-muted: #575049;
+  --pl-border: #e6e0d4;
+  --pl-border-strong: #d8d0c1;
+  --pl-accent: #2b5b4e;
+  --pl-accent-hover: #21473d;
+  --pl-accent-soft: #e8f2ee;
+  --pl-accent-fg: #ffffff;
+  --pl-selection-bg: #d7ebe3;
+  --pl-selection-fg: #1e1b18;
+  --pl-danger-bg: #fef3f2;
+  --pl-danger-border: #f2b8b5;
+  --pl-danger-fg: #912018;
+}
+
+[data-theme="sepia"] {
+  --pl-bg: #f4ecd8;
+  --pl-surface: #faf4e6;
+  --pl-surface-muted: #eadec4;
+  --pl-fg: #433629;
+  --pl-muted: #6b5845;
+  --pl-border: #dfd2b5;
+  --pl-border-strong: #cbb994;
+  --pl-accent: #9b7448;
+  --pl-accent-hover: #7f5d37;
+  --pl-accent-soft: #efe3cc;
+  --pl-accent-fg: #ffffff;
+  --pl-selection-bg: #dfd0b4;
+  --pl-selection-fg: #433629;
+  --pl-danger-bg: #f9ebe8;
+  --pl-danger-border: #dfada4;
+  --pl-danger-fg: #8c2d1f;
+}
+
+[data-theme="dark"] {
+  --pl-bg: #29231d;
+  --pl-surface: #332b22;
+  --pl-surface-muted: #3d342a;
+  --pl-fg: #e8d8b9;
+  --pl-muted: #bda98a;
+  --pl-border: #4a3f33;
+  --pl-border-strong: #5c4e3f;
+  --pl-accent: #c49a62;
+  --pl-accent-hover: #d3ab74;
+  --pl-accent-soft: #443829;
+  --pl-accent-fg: #29231d;
+  --pl-selection-bg: #665039;
+  --pl-selection-fg: #e8d8b9;
+  --pl-danger-bg: #3e2623;
+  --pl-danger-border: #7a453e;
+  --pl-danger-fg: #f5b7ae;
+}
+
+[data-theme="high-contrast"] {
+  --pl-bg: #000000;
+  --pl-surface: #0a0a0a;
+  --pl-surface-muted: #18181b;
+  --pl-fg: #ffffff;
+  --pl-muted: #e4e4e7;
+  --pl-border: #ffffff;
+  --pl-border-strong: #ffffff;
+  --pl-accent: #facc15;
+  --pl-accent-hover: #fde047;
+  --pl-accent-soft: #27272a;
+  --pl-accent-fg: #000000;
+  --pl-selection-bg: #facc15;
+  --pl-selection-fg: #000000;
+  --pl-danger-bg: #2b0909;
+  --pl-danger-border: #f87171;
+  --pl-danger-fg: #fecaca;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-background: var(--pl-bg);
+  --color-foreground: var(--pl-fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -22,7 +89,12 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--pl-bg);
+  color: var(--pl-fg);
   line-height: 1.6;
+}
+
+::selection {
+  background: var(--pl-selection-bg);
+  color: var(--pl-selection-fg);
 }

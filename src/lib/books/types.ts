@@ -32,6 +32,33 @@ export interface BookDocument {
   pages: BookPage[];
   readingProgress: ReadingProgress;
   bookmarks: BookBookmark[];
+  archived?: boolean;
+  archivedAt?: string;
+}
+
+export interface BookCollection {
+  id: string;
+  name: string;
+  description?: string;
+  bookIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type WishlistStatus =
+  | "Want to Read"
+  | "Added to My Books"
+  | "Completed";
+
+export interface WishlistItem {
+  id: string;
+  title: string;
+  author?: string;
+  description?: string;
+  storyId?: string;
+  notes?: string;
+  createdAt: string;
+  status: WishlistStatus;
 }
 
 export type ReadingTheme = "paper" | "sepia" | "dark" | "high-contrast";

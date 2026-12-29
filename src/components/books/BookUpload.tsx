@@ -146,12 +146,12 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
   }
 
   return (
-    <div className="rounded-2xl border border-[#E6E0D4] bg-white p-5 shadow-xs sm:p-6">
+    <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-6">
       <div>
-        <h3 className="text-xl font-bold tracking-tight text-[#1E1B18]">
+        <h3 className="text-xl font-bold tracking-tight text-[var(--pl-fg)]">
           Bring Your Next Book to Life
         </h3>
-        <p className="mt-1 text-sm text-[#575049]">
+        <p className="mt-1 text-sm text-[var(--pl-muted)]">
           Upload your PDF or TXT book and start reading with your personal AI
           companion.
         </p>
@@ -163,8 +163,8 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
         onDragLeave={handleDragLeave}
         className={`mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
           isDragging
-            ? "border-[#2B5B4E] bg-[#E8F2EE]/50"
-            : "border-[#D8D0C1] bg-[#FAF8F4]"
+            ? "border-[var(--pl-accent)] bg-[var(--pl-accent-soft)]/50"
+            : "border-[var(--pl-border-strong)] bg-[var(--pl-bg)]"
         }`}
       >
         <input

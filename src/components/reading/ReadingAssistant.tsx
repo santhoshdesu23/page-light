@@ -198,16 +198,16 @@ export function ReadingAssistant({
       aria-labelledby="assistant-heading"
       className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6"
     >
-      <div className="rounded-2xl border border-[#E6E0D4] bg-white p-5 shadow-xs sm:p-8">
-        <div className="flex flex-col gap-3 border-b border-[#E6E0D4] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-8">
+        <div className="flex flex-col gap-3 border-b border-[var(--pl-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2
               id="assistant-heading"
-              className="text-2xl font-bold tracking-tight text-[#1E1B18]"
+              className="text-2xl font-bold tracking-tight text-[var(--pl-fg)]"
             >
               Ask Your AI Reading Companion
             </h2>
-            <p className="mt-1 text-sm text-[#575049] sm:text-base">
+            <p className="mt-1 text-sm text-[var(--pl-muted)] sm:text-base">
               Understand difficult passages, explore new ideas and make reading
               easier.
             </p>
@@ -216,7 +216,7 @@ export function ReadingAssistant({
           <button
             type="button"
             onClick={handleLoadSample}
-            className="self-start rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] px-3 py-1.5 text-xs font-medium text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer sm:self-auto"
+            className="self-start rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-1.5 text-xs font-medium text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] cursor-pointer sm:self-auto"
           >
             Load sample excerpt
           </button>

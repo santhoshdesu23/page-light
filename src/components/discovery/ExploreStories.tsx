@@ -24,7 +24,9 @@ import { StoryPreview } from "./StoryPreview";
 
 interface ExploreStoriesProps {
   books: BookDocument[];
+  wishlistStoryIds?: string[];
   onAddStoryToLibrary: (story: StoryItem) => void;
+  onAddStoryToWishlist?: (story: StoryItem) => void;
   onReadStory: (story: StoryItem) => void;
 }
 
@@ -49,7 +51,9 @@ const EDITORIAL_GENRES: StoryGenre[] = [
 
 export function ExploreStories({
   books,
+  wishlistStoryIds = [],
   onAddStoryToLibrary,
+  onAddStoryToWishlist,
   onReadStory,
 }: ExploreStoriesProps) {
   const [selectedInterests, setSelectedInterests] = useState<
@@ -96,18 +100,18 @@ export function ExploreStories({
       aria-labelledby="explore-stories-heading"
       className="mx-auto w-full max-w-5xl px-4 pb-12 sm:px-6"
     >
-      <div className="space-y-6 rounded-2xl border border-[#E6E0D4] bg-white p-5 shadow-xs sm:p-8">
-        <div className="border-b border-[#E6E0D4] pb-4">
+      <div className="space-y-6 rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-8">
+        <div className="border-b border-[var(--pl-border)] pb-4">
           <div className="flex items-center gap-2">
-            <Compass className="h-5 w-5 text-[#2B5B4E]" aria-hidden="true" />
+            <Compass className="h-5 w-5 text-[var(--pl-accent)]" aria-hidden="true" />
             <h2
               id="explore-stories-heading"
-              className="text-2xl font-bold tracking-tight text-[#1E1B18]"
+              className="text-2xl font-bold tracking-tight text-[var(--pl-fg)]"
             >
               Explore Stories
             </h2>
           </div>
-          <p className="mt-1 text-sm text-[#575049]">
+          <p className="mt-1 text-sm text-[var(--pl-muted)]">
             Discover something interesting to read today.
           </p>
         </div>
@@ -128,9 +132,11 @@ export function ExploreStories({
                 key={`rec-${story.id}`}
                 story={story}
                 isInLibrary={Boolean(findExistingStoryBook(books, story.id))}
+                isInWishlist={wishlistStoryIds.includes(story.id)}
                 onPreview={setPreviewStory}
                 onReadStory={onReadStory}
                 onAddToLibrary={onAddStoryToLibrary}
+                onAddToWishlist={onAddStoryToWishlist}
               />
             ))}
           </div>
@@ -175,9 +181,11 @@ export function ExploreStories({
                 key={`quick-${story.id}`}
                 story={story}
                 isInLibrary={Boolean(findExistingStoryBook(books, story.id))}
+                isInWishlist={wishlistStoryIds.includes(story.id)}
                 onPreview={setPreviewStory}
                 onReadStory={onReadStory}
                 onAddToLibrary={onAddStoryToLibrary}
+                onAddToWishlist={onAddStoryToWishlist}
               />
             ))}
           </div>
@@ -223,9 +231,11 @@ export function ExploreStories({
                   key={story.id}
                   story={story}
                   isInLibrary={Boolean(findExistingStoryBook(books, story.id))}
+                  isInWishlist={wishlistStoryIds.includes(story.id)}
                   onPreview={setPreviewStory}
                   onReadStory={onReadStory}
                   onAddToLibrary={onAddStoryToLibrary}
+                  onAddToWishlist={onAddStoryToWishlist}
                 />
               ))}
             </div>

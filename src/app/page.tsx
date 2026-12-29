@@ -9,6 +9,16 @@ import { LandingHero } from "@/components/reading/LandingHero";
 import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
 import { addBookmarkToBook, removeBookmarkFromBook } from "@/lib/books/bookmarks";
 import {
+  addBookToCollectionRecord,
+  archiveBookRecord,
+  createCollectionRecord,
+  createWishlistItemRecord,
+  removeBookFromCollectionRecord,
+  renameCollectionRecord,
+  restoreBookRecord,
+  updateWishlistItemStatus,
+} from "@/lib/books/library-management";
+import {
   DEFAULT_PREFERENCES,
   loadPreferences,
   savePreferences,
@@ -17,28 +27,43 @@ import { updateBookProgress } from "@/lib/books/progress";
 import {
   BookStorageError,
   deleteBook,
+  deleteCollection,
+  deleteWishlistItem,
   listBookMemories,
   listBooks,
+  listCollections,
+  listWishlistItems,
   saveBook,
   saveBookMemory,
+  saveCollection,
+  saveWishlistItem,
 } from "@/lib/books/storage";
-import type { BookDocument, ReadingPreferences } from "@/lib/books/types";
+import type {
+  BookCollection,
+  BookDocument,
+  ReadingPreferences,
+  WishlistItem,
+  WishlistStatus,
+} from "@/lib/books/types";
+import { CURATED_STORIES } from "@/lib/discovery/stories";
+import {
+  convertStoryToBook,
+  findExistingStoryBook,
+} from "@/lib/discovery/story-to-book";
+import type { StoryItem } from "@/lib/discovery/types";
 import {
   createEmptyMemory,
   recordPageVisit,
   togglePageMarkedAsRead,
 } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
-import {
-  convertStoryToBook,
-  findExistingStoryBook,
-} from "@/lib/discovery/story-to-book";
-import type { StoryItem } from "@/lib/discovery/types";
 
 export default function HomePage() {
   const passageInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [books, setBooks] = useState<BookDocument[]>([]);
   const [memories, setMemories] = useState<Record<string, BookMemory>>({});
+  const [collections, setCollections] = useState<BookCollection[]>([]);
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [isLibraryLoading, setIsLibraryLoading] = useState(true);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
@@ -51,15 +76,24 @@ export default function HomePage() {
     let cancelled = false;
     async function hydrateLibrary() {
       const savedPrefs = loadPreferences();
+      if (typeof document !== "undefined") {
+        document.documentElement.setAttribute("data-theme", savedPrefs.theme);
+      }
+
       try {
-        const [storedBooks, storedMemories] = await Promise.all([
-          listBooks(),
-          listBookMemories(),
-        ]);
+        const [storedBooks, storedMemories, storedCollections, storedWishlist] =
+          await Promise.all([
+            listBooks(),
+            listBookMemories(),
+            listCollections(),
+            listWishlistItems(),
+          ]);
         if (!cancelled) {
           setPreferences(savedPrefs);
           setBooks(storedBooks);
           setMemories(storedMemories);
+          setCollections(storedCollections);
+          setWishlist(storedWishlist);
           setStorageError(null);
         }
       } catch (error) {
@@ -83,6 +117,12 @@ export default function HomePage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", preferences.theme);
+    }
+  }, [preferences.theme]);
 
   const activeBook = books.find((b) => b.id === activeBookId) ?? null;
   const activeMemory = activeBook
@@ -158,6 +198,21 @@ export default function HomePage() {
     }
   }
 
+  function handleArchiveBook(bookId: string) {
+    const target = books.find((b) => b.id === bookId);
+    if (!target) return;
+    if (activeBookId === bookId) {
+      setActiveBookId(null);
+    }
+    void persistUpdatedBook(archiveBookRecord(target));
+  }
+
+  function handleRestoreBook(bookId: string) {
+    const target = books.find((b) => b.id === bookId);
+    if (!target) return;
+    void persistUpdatedBook(restoreBookRecord(target));
+  }
+
   function handlePageChange(nextPage: number) {
     if (!activeBook) return;
     const updated = updateBookProgress(activeBook, nextPage);
@@ -207,6 +262,9 @@ export default function HomePage() {
       delete next[bookId];
       return next;
     });
+    setCollections((prev) =>
+      prev.map((col) => removeBookFromCollectionRecord(col, bookId))
+    );
     try {
       await deleteBook(bookId);
       setStorageError(null);
@@ -217,6 +275,113 @@ export default function HomePage() {
           : "Failed to delete book from browser storage."
       );
     }
+  }
+
+  // --- Collections ---
+  function handleCreateCollection(name: string, description?: string) {
+    const col = createCollectionRecord(name, description);
+    setCollections((prev) => [col, ...prev]);
+    void saveCollection(col);
+  }
+
+  function handleRenameCollection(
+    collectionId: string,
+    name: string,
+    description?: string
+  ) {
+    const target = collections.find((c) => c.id === collectionId);
+    if (!target) return;
+    const updated = renameCollectionRecord(target, name, description);
+    setCollections((prev) =>
+      prev.map((c) => (c.id === collectionId ? updated : c))
+    );
+    void saveCollection(updated);
+  }
+
+  function handleDeleteCollection(collectionId: string) {
+    setCollections((prev) => prev.filter((c) => c.id !== collectionId));
+    void deleteCollection(collectionId);
+  }
+
+  function handleAddBookToCollection(collectionId: string, bookId: string) {
+    const target = collections.find((c) => c.id === collectionId);
+    if (!target) return;
+    const updated = addBookToCollectionRecord(target, bookId);
+    setCollections((prev) =>
+      prev.map((c) => (c.id === collectionId ? updated : c))
+    );
+    void saveCollection(updated);
+  }
+
+  function handleRemoveBookFromCollection(collectionId: string, bookId: string) {
+    const target = collections.find((c) => c.id === collectionId);
+    if (!target) return;
+    const updated = removeBookFromCollectionRecord(target, bookId);
+    setCollections((prev) =>
+      prev.map((c) => (c.id === collectionId ? updated : c))
+    );
+    void saveCollection(updated);
+  }
+
+  function handleToggleBookCollection(collectionId: string, bookId: string) {
+    const target = collections.find((c) => c.id === collectionId);
+    if (!target) return;
+    if (target.bookIds.includes(bookId)) {
+      handleRemoveBookFromCollection(collectionId, bookId);
+    } else {
+      handleAddBookToCollection(collectionId, bookId);
+    }
+  }
+
+  // --- Wishlist ---
+  function handleAddManualWishlist(input: {
+    title: string;
+    author?: string;
+    notes?: string;
+  }): { duplicate: boolean } {
+    const res = createWishlistItemRecord(input, wishlist);
+    if (res.duplicate) {
+      return { duplicate: true };
+    }
+    setWishlist((prev) => [res.item, ...prev]);
+    void saveWishlistItem(res.item);
+    return { duplicate: false };
+  }
+
+  function handleAddStoryToWishlist(story: StoryItem) {
+    const res = createWishlistItemRecord(
+      {
+        title: story.title,
+        description: story.description,
+        storyId: story.id,
+      },
+      wishlist
+    );
+    if (!res.duplicate) {
+      setWishlist((prev) => [res.item, ...prev]);
+      void saveWishlistItem(res.item);
+    }
+  }
+
+  function handleUpdateWishlistStatus(itemId: string, status: WishlistStatus) {
+    const target = wishlist.find((w) => w.id === itemId);
+    if (!target) return;
+    const updated = updateWishlistItemStatus(target, status);
+    setWishlist((prev) => prev.map((w) => (w.id === itemId ? updated : w)));
+    void saveWishlistItem(updated);
+  }
+
+  function handleRemoveWishlistItem(itemId: string) {
+    setWishlist((prev) => prev.filter((w) => w.id !== itemId));
+    void deleteWishlistItem(itemId);
+  }
+
+  function handleMoveWishlistStoryToLibrary(item: WishlistItem) {
+    if (!item.storyId) return;
+    const story = CURATED_STORIES.find((s) => s.id === item.storyId);
+    if (!story) return;
+    void ensureStoryInLibrary(story);
+    handleUpdateWishlistStatus(item.id, "Added to My Books");
   }
 
   function handlePreferencesChange(next: ReadingPreferences) {
@@ -234,6 +399,11 @@ export default function HomePage() {
   async function ensureStoryInLibrary(story: StoryItem): Promise<BookDocument> {
     const existing = findExistingStoryBook(books, story.id);
     if (existing) {
+      if (existing.archived) {
+        const restored = restoreBookRecord(existing);
+        void persistUpdatedBook(restored);
+        return restored;
+      }
       return existing;
     }
 
@@ -245,6 +415,11 @@ export default function HomePage() {
       ...prev,
       [newBook.id]: initialMemory,
     }));
+
+    const matchingWish = wishlist.find((w) => w.storyId === story.id);
+    if (matchingWish && matchingWish.status === "Want to Read") {
+      handleUpdateWishlistStatus(matchingWish.id, "Added to My Books");
+    }
 
     try {
       await Promise.all([saveBook(newBook), saveBookMemory(initialMemory)]);
@@ -265,9 +440,18 @@ export default function HomePage() {
     handleOpenBook(book);
   }
 
+  const wishlistStoryIds = wishlist
+    .map((w) => w.storyId)
+    .filter((id): id is string => Boolean(id));
+
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader />
+      <SiteHeader
+        theme={preferences.theme}
+        onThemeChange={(theme) =>
+          handlePreferencesChange({ ...preferences, theme })
+        }
+      />
 
       <main className="flex-1">
         {!activeBook && (
@@ -299,15 +483,31 @@ export default function HomePage() {
             <BookLibrary
               books={books}
               memories={memories}
+              collections={collections}
+              wishlist={wishlist}
               isLoading={isLibraryLoading}
               storageError={storageError}
               onBookImported={handleBookImported}
               onOpenBook={handleOpenBook}
+              onArchiveBook={handleArchiveBook}
+              onRestoreBook={handleRestoreBook}
               onDeleteBook={(id) => void handleDeleteBook(id)}
+              onCreateCollection={handleCreateCollection}
+              onRenameCollection={handleRenameCollection}
+              onDeleteCollection={handleDeleteCollection}
+              onAddBookToCollection={handleAddBookToCollection}
+              onRemoveBookFromCollection={handleRemoveBookFromCollection}
+              onToggleBookCollection={handleToggleBookCollection}
+              onAddManualWishlist={handleAddManualWishlist}
+              onUpdateWishlistStatus={handleUpdateWishlistStatus}
+              onRemoveWishlistItem={handleRemoveWishlistItem}
+              onMoveWishlistStoryToLibrary={handleMoveWishlistStoryToLibrary}
             />
             <ExploreStories
               books={books}
+              wishlistStoryIds={wishlistStoryIds}
               onAddStoryToLibrary={(story) => void ensureStoryInLibrary(story)}
+              onAddStoryToWishlist={handleAddStoryToWishlist}
               onReadStory={(story) => void handleReadStory(story)}
             />
           </>
@@ -321,10 +521,10 @@ export default function HomePage() {
         />
       </main>
 
-      <footer className="border-t border-[#E6E0D4] bg-[#FAF8F4] py-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-[#575049] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-[var(--pl-border)] bg-[var(--pl-bg)] py-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-1 px-4 text-xs text-[var(--pl-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p>PageLight · Sarvam AI Hackathon · Track 1: Read More Books</p>
-          <p>Day 4 · Voice-Powered Reading + Sarvam 105B</p>
+          <p>Every Page, A New Possibility.</p>
         </div>
       </footer>
     </div>

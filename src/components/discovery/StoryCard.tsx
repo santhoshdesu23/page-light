@@ -6,20 +6,24 @@ import type { StoryItem } from "@/lib/discovery/types";
 interface StoryCardProps {
   story: StoryItem;
   isInLibrary: boolean;
+  isInWishlist?: boolean;
   onPreview: (story: StoryItem) => void;
   onReadStory: (story: StoryItem) => void;
   onAddToLibrary: (story: StoryItem) => void;
+  onAddToWishlist?: (story: StoryItem) => void;
 }
 
 export function StoryCard({
   story,
   isInLibrary,
+  isInWishlist = false,
   onPreview,
   onReadStory,
   onAddToLibrary,
+  onAddToWishlist,
 }: StoryCardProps) {
   return (
-    <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[#E6E0D4] bg-white transition-colors hover:border-[#CFC6B4]">
+    <article className="flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] transition-colors hover:border-[var(--pl-border-strong)]">
       <div>
         <button
           type="button"
@@ -79,11 +83,11 @@ export function StoryCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t border-[#EFEAE0] px-4 py-3">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--pl-border)] px-4 py-3">
         <button
           type="button"
           onClick={() => onReadStory(story)}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#2B5B4E] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#21473D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-2 text-xs font-semibold text-[var(--pl-accent-fg)] transition-colors hover:bg-[var(--pl-accent-hover)] cursor-pointer"
         >
           <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Read Story</span>
@@ -98,10 +102,10 @@ export function StoryCard({
               ? `${story.title} is in My Books`
               : `Add ${story.title} to My Books`
           }
-          className={`inline-flex items-center justify-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+          className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
             isInLibrary
-              ? "border-[#B7DFCC] bg-[#EEF7F2] text-[#2B5B4E] cursor-default"
-              : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+              ? "border-[var(--pl-border-strong)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)] cursor-default"
+              : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
           }`}
         >
           {isInLibrary ? (
@@ -116,6 +120,26 @@ export function StoryCard({
             </>
           )}
         </button>
+
+        {onAddToWishlist && (
+          <button
+            type="button"
+            disabled={isInWishlist}
+            onClick={() => onAddToWishlist(story)}
+            aria-label={
+              isInWishlist
+                ? `${story.title} is in Wishlist`
+                : `Save ${story.title} to Wishlist`
+            }
+            className={`inline-flex items-center justify-center rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              isInWishlist
+                ? "border-[var(--pl-border-strong)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)] cursor-default"
+                : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
+            }`}
+          >
+            {isInWishlist ? "Wishlisted" : "Wishlist"}
+          </button>
+        )}
       </div>
     </article>
   );

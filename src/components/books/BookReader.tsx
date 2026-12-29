@@ -53,16 +53,16 @@ const THEME_STYLES: Record<
     border: "border-[#E6E0D4]",
   },
   sepia: {
-    container: "bg-[#F4ECD8] text-[#3B2F23]",
-    prose: "text-[#3B2F23]",
-    muted: "text-[#6E5C49]",
+    container: "bg-[#F4ECD8] text-[#433629]",
+    prose: "text-[#433629]",
+    muted: "text-[#6B5845]",
     border: "border-[#DFD2B5]",
   },
   dark: {
-    container: "bg-[#18181B] text-[#F4F4F5]",
-    prose: "text-[#F4F4F5]",
-    muted: "text-[#A1A1AA]",
-    border: "border-[#27272A]",
+    container: "bg-[#332B22] text-[#E8D8B9]",
+    prose: "text-[#E8D8B9]",
+    muted: "text-[#BDA98A]",
+    border: "border-[#4A3F33]",
   },
   "high-contrast": {
     container: "bg-[#000000] text-[#FFFFFF]",

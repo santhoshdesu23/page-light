@@ -24,14 +24,14 @@ const LINE_SPACING_OPTIONS: Array<{ value: LineSpacing; label: string }> = [
   { value: "relaxed", label: "Relaxed" },
 ];
 
-const THEME_OPTIONS: Array<{
+export const THEME_OPTIONS: Array<{
   value: ReadingTheme;
   label: string;
   swatchClass: string;
 }> = [
   { value: "paper", label: "Paper", swatchClass: "bg-[#FAF8F4] border-[#D8D0C1]" },
-  { value: "sepia", label: "Warm Sepia", swatchClass: "bg-[#F4ECD8] border-[#D7C7A5]" },
-  { value: "dark", label: "Dark", swatchClass: "bg-[#18181B] border-[#3F3F46]" },
+  { value: "sepia", label: "Day Sepia", swatchClass: "bg-[#F4ECD8] border-[#9B7448]" },
+  { value: "dark", label: "Sepia Night", swatchClass: "bg-[#29231D] border-[#C49A62]" },
   {
     value: "high-contrast",
     label: "High Contrast",
@@ -46,14 +46,14 @@ export function ReadingSettings({
   return (
     <div
       aria-label="Reading accessibility settings"
-      className="rounded-xl border border-[#E6E0D4] bg-white p-4 text-[#1E1B18] shadow-sm"
+      className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 text-[var(--pl-fg)] shadow-sm"
     >
-      <div className="flex items-center justify-between border-b border-[#EFEAE0] pb-2.5">
+      <div className="flex items-center justify-between border-b border-[var(--pl-border)] pb-2.5">
         <h3 className="text-sm font-semibold">Reading Settings</h3>
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_PREFERENCES })}
-          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#575049] hover:bg-[#F3EFE6] hover:text-[#1E1B18] cursor-pointer"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] hover:text-[var(--pl-fg)] cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" aria-hidden="true" />
           <span>Reset</span>
@@ -62,7 +62,7 @@ export function ReadingSettings({
 
       <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-3">
         <div>
-          <span className="block text-xs font-semibold text-[#575049]">
+          <span className="block text-xs font-semibold text-[var(--pl-muted)]">
             Font Size ({preferences.fontSize}px)
           </span>
           <div className="mt-2 inline-flex items-center gap-2">
@@ -79,7 +79,7 @@ export function ReadingSettings({
                   ),
                 })
               }
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] text-[#1E1B18] hover:bg-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] disabled:opacity-40 cursor-pointer"
             >
               <Minus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -99,7 +99,7 @@ export function ReadingSettings({
                   ),
                 })
               }
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] text-[#1E1B18] hover:bg-[#F3EFE6] disabled:opacity-40 cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] disabled:opacity-40 cursor-pointer"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -107,7 +107,7 @@ export function ReadingSettings({
         </div>
 
         <div>
-          <span className="block text-xs font-semibold text-[#575049]">
+          <span className="block text-xs font-semibold text-[var(--pl-muted)]">
             Line Spacing
           </span>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -123,8 +123,8 @@ export function ReadingSettings({
                   }
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#2B5B4E] text-white"
-                      : "border border-[#D8D0C1] bg-[#FAF8F4] text-[#1E1B18] hover:bg-[#F3EFE6]"
+                      ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
+                      : "border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
                   }`}
                 >
                   {option.label}
@@ -135,7 +135,7 @@ export function ReadingSettings({
         </div>
 
         <div>
-          <span className="block text-xs font-semibold text-[#575049]">
+          <span className="block text-xs font-semibold text-[var(--pl-muted)]">
             Reading Theme
           </span>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -151,8 +151,8 @@ export function ReadingSettings({
                   }
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     active
-                      ? "bg-[#2B5B4E] text-white"
-                      : "border border-[#D8D0C1] bg-[#FAF8F4] text-[#1E1B18] hover:bg-[#F3EFE6]"
+                      ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
+                      : "border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
                   }`}
                 >
                   <span

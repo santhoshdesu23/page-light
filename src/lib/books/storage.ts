@@ -1,11 +1,13 @@
 import { normalizeBookMemory } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
-import type { BookDocument } from "./types";
+import type { BookCollection, BookDocument, WishlistItem } from "./types";
 
 export const BOOKS_DB_NAME = "pagelight-books-db";
-export const BOOKS_DB_VERSION = 2;
+export const BOOKS_DB_VERSION = 3;
 export const BOOKS_STORE_NAME = "books";
 export const MEMORY_STORE_NAME = "book_memories";
+export const COLLECTIONS_STORE_NAME = "collections";
+export const WISHLIST_STORE_NAME = "wishlist";
 
 export class BookStorageError extends Error {
   readonly code: "UNAVAILABLE" | "QUOTA_EXCEEDED" | "READ_FAILED" | "WRITE_FAILED";
@@ -52,6 +54,12 @@ function openBooksDatabase(customIdb?: IDBFactory): Promise<IDBDatabase> {
         });
         memStore.createIndex("updatedAt", "updatedAt", { unique: false });
       }
+      if (!db.objectStoreNames.contains(COLLECTIONS_STORE_NAME)) {
+        db.createObjectStore(COLLECTIONS_STORE_NAME, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(WISHLIST_STORE_NAME)) {
+        db.createObjectStore(WISHLIST_STORE_NAME, { keyPath: "id" });
+      }
     };
 
     request.onsuccess = () => resolve(request.result);
@@ -80,13 +88,11 @@ export async function saveBook(
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(BOOKS_STORE_NAME, "readwrite");
-      const store = tx.objectStore(BOOKS_STORE_NAME);
-      store.put(book);
+      tx.objectStore(BOOKS_STORE_NAME).put(book);
 
       tx.oncomplete = () => resolve();
       tx.onerror = () => {
-        const err = tx.error;
-        if (err?.name === "QuotaExceededError") {
+        if (tx.error?.name === "QuotaExceededError") {
           reject(
             new BookStorageError(
               "QUOTA_EXCEEDED",
@@ -123,8 +129,7 @@ export async function getBook(
   try {
     return await new Promise<BookDocument | null>((resolve, reject) => {
       const tx = db.transaction(BOOKS_STORE_NAME, "readonly");
-      const store = tx.objectStore(BOOKS_STORE_NAME);
-      const request = store.get(id);
+      const request = tx.objectStore(BOOKS_STORE_NAME).get(id);
 
       request.onsuccess = () =>
         resolve((request.result as BookDocument | undefined) ?? null);
@@ -146,8 +151,7 @@ export async function listBooks(customIdb?: IDBFactory): Promise<BookDocument[]>
   try {
     const books = await new Promise<BookDocument[]>((resolve, reject) => {
       const tx = db.transaction(BOOKS_STORE_NAME, "readonly");
-      const store = tx.objectStore(BOOKS_STORE_NAME);
-      const request = store.getAll();
+      const request = tx.objectStore(BOOKS_STORE_NAME).getAll();
 
       request.onsuccess = () =>
         resolve((request.result as BookDocument[] | undefined) ?? []);
@@ -178,11 +182,27 @@ export async function deleteBook(
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(
-        [BOOKS_STORE_NAME, MEMORY_STORE_NAME],
+        [BOOKS_STORE_NAME, MEMORY_STORE_NAME, COLLECTIONS_STORE_NAME],
         "readwrite"
       );
       tx.objectStore(BOOKS_STORE_NAME).delete(id);
       tx.objectStore(MEMORY_STORE_NAME).delete(id);
+
+      const colStore = tx.objectStore(COLLECTIONS_STORE_NAME);
+      const getAllCols = colStore.getAll();
+      getAllCols.onsuccess = () => {
+        const cols = (getAllCols.result as BookCollection[] | undefined) ?? [];
+        const now = new Date().toISOString();
+        for (const col of cols) {
+          if (col.bookIds.includes(id)) {
+            colStore.put({
+              ...col,
+              bookIds: col.bookIds.filter((bId) => bId !== id),
+              updatedAt: now,
+            });
+          }
+        }
+      };
 
       tx.oncomplete = () => resolve();
       tx.onerror = () =>
@@ -286,6 +306,146 @@ export async function listBookMemories(
       }
     }
     return map;
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveCollection(
+  collection: BookCollection,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(COLLECTIONS_STORE_NAME, "readwrite");
+      tx.objectStore(COLLECTIONS_STORE_NAME).put(collection);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            "Failed to save collection to browser storage."
+          )
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function listCollections(
+  customIdb?: IDBFactory
+): Promise<BookCollection[]> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    const items = await new Promise<BookCollection[]>((resolve, reject) => {
+      const tx = db.transaction(COLLECTIONS_STORE_NAME, "readonly");
+      const request = tx.objectStore(COLLECTIONS_STORE_NAME).getAll();
+      request.onsuccess = () =>
+        resolve((request.result as BookCollection[] | undefined) ?? []);
+      request.onerror = () =>
+        reject(
+          new BookStorageError(
+            "READ_FAILED",
+            "Failed to load collections from browser storage."
+          )
+        );
+    });
+    return items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteCollection(
+  id: string,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(COLLECTIONS_STORE_NAME, "readwrite");
+      tx.objectStore(COLLECTIONS_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            "Failed to delete collection from browser storage."
+          )
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveWishlistItem(
+  item: WishlistItem,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(WISHLIST_STORE_NAME, "readwrite");
+      tx.objectStore(WISHLIST_STORE_NAME).put(item);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            "Failed to save wishlist item to browser storage."
+          )
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function listWishlistItems(
+  customIdb?: IDBFactory
+): Promise<WishlistItem[]> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    const items = await new Promise<WishlistItem[]>((resolve, reject) => {
+      const tx = db.transaction(WISHLIST_STORE_NAME, "readonly");
+      const request = tx.objectStore(WISHLIST_STORE_NAME).getAll();
+      request.onsuccess = () =>
+        resolve((request.result as WishlistItem[] | undefined) ?? []);
+      request.onerror = () =>
+        reject(
+          new BookStorageError(
+            "READ_FAILED",
+            "Failed to load wishlist from browser storage."
+          )
+        );
+    });
+    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteWishlistItem(
+  id: string,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(WISHLIST_STORE_NAME, "readwrite");
+      tx.objectStore(WISHLIST_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            "Failed to delete wishlist item from browser storage."
+          )
+        );
+    });
   } finally {
     db.close();
   }

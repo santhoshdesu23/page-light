@@ -56,18 +56,18 @@ export function LandingHero({
       className="mx-auto w-full max-w-5xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14 sm:pb-10"
     >
       <div className="max-w-3xl">
-        <p className="inline-flex items-center rounded-full border border-[#D8D0C1] bg-white px-3 py-1 text-xs font-medium text-[#2B5B4E]">
+        <p className="inline-flex items-center rounded-full border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1 text-xs font-medium text-[var(--pl-accent)]">
           Sarvam AI Hackathon · Track 1: Read More Books
         </p>
 
         <h1
           id="hero-heading"
-          className="mt-4 text-3xl font-bold tracking-tight text-[#1E1B18] sm:text-4xl lg:text-[2.65rem] lg:leading-[1.18]"
+          className="mt-4 text-3xl font-bold tracking-tight text-[var(--pl-fg)] sm:text-4xl lg:text-[2.65rem] lg:leading-[1.18]"
         >
           Reading should be accessible, understandable, and enjoyable for everyone.
         </h1>
 
-        <p className="mt-4 text-base leading-relaxed text-[#575049] sm:text-lg">
+        <p className="mt-4 text-base leading-relaxed text-[var(--pl-muted)] sm:text-lg">
           Whether a paragraph feels too dense, vocabulary gets in the way, or you
           are returning to books after a long break, PageLight pairs calm
           reading design with Sarvam 105B to help you understand what you read
@@ -78,7 +78,7 @@ export function LandingHero({
           <button
             type="button"
             onClick={onStartReading}
-            className="inline-flex items-center justify-center rounded-lg bg-[#2B5B4E] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#21473D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+            className="inline-flex items-center justify-center rounded-lg bg-[var(--pl-accent)] px-5 py-3 text-sm font-semibold text-[var(--pl-accent-fg)] transition-colors hover:bg-[var(--pl-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
           >
             Start Reading
           </button>
@@ -86,7 +86,7 @@ export function LandingHero({
           <button
             type="button"
             onClick={onTryAssistant}
-            className="inline-flex items-center justify-center rounded-lg border border-[#D8D0C1] bg-white px-5 py-3 text-sm font-semibold text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+            className="inline-flex items-center justify-center rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-5 py-3 text-sm font-semibold text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
           >
             Try AI Reading Assistant
           </button>
@@ -101,25 +101,25 @@ export function LandingHero({
               key={item.title}
               type="button"
               onClick={item.onClick}
-              className="flex flex-col justify-between rounded-xl border border-[#E6E0D4] bg-white p-4 text-left transition-colors hover:border-[#2B5B4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="flex flex-col justify-between rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 text-left transition-colors hover:border-[var(--pl-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3EFE6] text-[#2B5B4E]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--pl-surface-muted)] text-[var(--pl-accent)]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="rounded-full bg-[#E8F2EE] px-2.5 py-0.5 text-xs font-medium text-[#2B5B4E]">
+                  <span className="rounded-full bg-[var(--pl-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--pl-accent)]">
                     {item.status}
                   </span>
                 </div>
-                <h2 className="mt-3 text-sm font-semibold text-[#1E1B18]">
+                <h2 className="mt-3 text-sm font-semibold text-[var(--pl-fg)]">
                   {item.title}
                 </h2>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#575049]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[var(--pl-muted)]">
                   {item.description}
                 </p>
               </div>
-              <span className="mt-3 inline-block text-xs font-semibold text-[#2B5B4E]">
+              <span className="mt-3 inline-block text-xs font-semibold text-[var(--pl-accent)]">
                 {item.actionLabel} →
               </span>
             </button>
