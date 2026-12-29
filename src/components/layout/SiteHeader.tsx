@@ -1,8 +1,11 @@
 "use client";
 
-import { BookOpen, Moon, Sun } from "lucide-react";
+import Link from "next/link";
+import { BookOpen, LogIn, Moon, Sparkles, Sun } from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
+import { authClient } from "@/lib/auth-client";
 import type { ReadingTheme } from "@/lib/books/types";
+import { deriveInitials } from "@/lib/profile/storage";
 
 interface SiteHeaderProps {
   theme?: ReadingTheme;
@@ -18,7 +21,17 @@ export function SiteHeader({
   onOpenProfile,
 }: SiteHeaderProps) {
   const { dict } = useI18n();
+  const { data: session } = authClient.useSession();
   const isDark = theme === "dark" || theme === "high-contrast";
+
+  const authUser = session?.user as
+    | { id: string; name?: string | null; isAnonymous?: boolean }
+    | undefined;
+  const isAuthenticated = Boolean(authUser?.id);
+  const isAnonymous = Boolean(authUser?.isAnonymous);
+  const displayInitials = authUser?.name
+    ? deriveInitials(authUser.name)
+    : profileInitials;
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--pl-border)] bg-[var(--pl-bg)]/95 backdrop-blur-sm">
@@ -97,14 +110,44 @@ export function SiteHeader({
             </button>
           )}
 
+          {isAuthenticated ? (
+            <Link
+              href="/profile"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] py-1 pr-2.5 pl-1 text-xs font-semibold text-[var(--pl-fg)] hover:border-[var(--pl-accent)]"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--pl-accent)] text-[11px] font-bold text-[var(--pl-accent-fg)]">
+                {displayInitials}
+              </span>
+              <span>
+                {isAnonymous
+                  ? "Guest / Judge Demo"
+                  : authUser?.name || "Profile"}
+              </span>
+              {isAnonymous && (
+                <Sparkles
+                  className="h-3 w-3 text-[var(--pl-accent)]"
+                  aria-hidden="true"
+                />
+              )}
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)]"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Sign In</span>
+            </Link>
+          )}
+
           {onOpenProfile && (
             <button
               type="button"
               aria-label="Open profile and settings"
               onClick={onOpenProfile}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--pl-accent)] text-xs font-bold text-[var(--pl-accent-fg)] hover:bg-[var(--pl-accent-hover)] cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-xs font-bold text-[var(--pl-fg)] hover:border-[var(--pl-accent)] cursor-pointer"
             >
-              {profileInitials}
+              {displayInitials}
             </button>
           )}
         </nav>
