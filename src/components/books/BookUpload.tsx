@@ -220,7 +220,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
               type="button"
               disabled={isProcessing}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--pl-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--pl-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--pl-accent)] px-4 py-2 text-sm font-semibold text-[var(--pl-accent-fg)] transition-colors hover:bg-[var(--pl-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
               <span>Browse files</span>
@@ -289,7 +289,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
             <button
               type="button"
               onClick={() => onOpenBook(importedBook)}
-              className="rounded-lg bg-[var(--pl-accent)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--pl-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="rounded-lg bg-[var(--pl-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--pl-accent-fg)] transition-colors hover:bg-[var(--pl-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               Open in Reader
             </button>

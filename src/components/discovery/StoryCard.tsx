@@ -32,7 +32,7 @@ export function StoryCard({
           className="relative block h-28 w-full overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
           style={{
             backgroundColor: story.coverSecondary,
-            borderBottom: "1px solid #E6E0D4",
+            borderBottom: "1px solid var(--pl-border)",
           }}
         >
           <div
@@ -47,8 +47,7 @@ export function StoryCard({
           />
           <div className="relative flex h-full flex-col justify-end p-4">
             <span
-              className="inline-block w-fit rounded-full bg-[var(--pl-surface)]/90 px-2.5 py-0.5 text-[11px] font-semibold"
-              style={{ color: story.coverAccent }}
+              className="inline-block w-fit rounded-full bg-[var(--pl-surface)]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--pl-fg)]"
             >
               {story.genre}
             </span>
