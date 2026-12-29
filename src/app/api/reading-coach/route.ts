@@ -42,8 +42,7 @@ RULES:
   ],
   "recommendedNextAction": "Encouraging next step for the reader"
 }
-- Generate 3 to 5 questions (mix of multiple_choice, concept, and vocabulary).
-- Include 2 to 4 useful vocabulary items from the text.`;
+- Generate exactly 3 concise questions (mix of multiple_choice, concept, and vocabulary) and 2 useful vocabulary items from the text. Keep strings brief and valid JSON with no unescaped quotes.`;
 
 export async function POST(request: Request) {
   const requestId =

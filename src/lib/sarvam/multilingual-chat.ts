@@ -124,9 +124,9 @@ export async function runMultilingualSarvamChat(
 }
 
 export function extractJsonFromAiResponse<T>(rawText: string): T {
-  const trimmed = rawText.trim();
-  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fencedMatch ? fencedMatch[1].trim() : trimmed;
+  const withoutThink = rawText.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fencedMatch = withoutThink.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fencedMatch ? fencedMatch[1].trim() : withoutThink;
 
   const firstBrace = candidate.indexOf("{");
   const lastBrace = candidate.lastIndexOf("}");
@@ -138,11 +138,16 @@ export function extractJsonFromAiResponse<T>(rawText: string): T {
   try {
     return JSON.parse(jsonSlice) as T;
   } catch {
-    throw new SarvamError(
-      "INVALID_RESPONSE",
-      "The AI returned an unexpected response format. Please try again.",
-      502
-    );
+    const cleaned = jsonSlice.replace(/,\s*([}\]])/g, "$1");
+    try {
+      return JSON.parse(cleaned) as T;
+    } catch {
+      throw new SarvamError(
+        "INVALID_RESPONSE",
+        "The AI returned an unexpected response format. Please try again.",
+        502
+      );
+    }
   }
 }
 
