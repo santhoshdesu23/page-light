@@ -1,185 +1,124 @@
-# PageLight — AI Reading Companion
+# PageLight
+*Every Page, A New Possibility.*
 
-> **Working Title:** PageLight (Day 1 Foundation)  
-> **Hackathon:** Sarvam AI Hackathon  
-> **Track:** Track 1 — Read More Books  
-
-**"Make reading accessible, understandable, enjoyable, and sustainable for everyone using AI."**
-
----
-
-## Problem Statement
-
-Reading should be for everyone, yet millions of potential readers drop off because books feel intimidating, dense, visually uncomfortable, or easy to lose track of after interruptions. PageLight is designed as **one unified intelligent reading platform** serving four distinct reader groups:
-
-1. **People who want to read but face difficulties** — Struggling with complex paragraphs, unfamiliar vocabulary, forgotten context after breaks, and reading fatigue.
-2. **People who are not accustomed to reading** — Finding reading like studying, feeling overwhelmed by long books, or lacking momentum and discovery.
-3. **Middle-aged and older readers** — Dealing with busy schedules, small text, visual discomfort, complicated interfaces, and language preferences.
-4. **Young entertainment-oriented readers** — Competing with short videos and games, preferring visual storytelling (manga, comics, webtoons) and episodic discovery.
+> **Sarvam AI Year-End Hackathon — Track 1: Read More Books**  
+> **Live Demo:** https://page-light-green.vercel.app  
+> **GitHub:** https://github.com/santhoshdesu23/page-light
 
 ---
 
-## Product Vision
+### 1. Project Overview
+PageLight is an AI-powered reading companion designed to make reading accessible, understandable, memorable, and enjoyable. Readers can upload their own PDF or TXT books, customize typography and themes, highlight difficult passages for instant explanations, build persistent per-book reading memory with spoiler protection, speak questions by voice, and listen to pages or AI answers aloud.
 
-One calm, accessible reading platform powered by Sarvam AI that adapts to each reader's needs—combining passage-level AI explanations, multilingual support, contextual reading memory, and voice/audio reading in a single cohesive experience.
+### 2. Problem Statement
+Millions of people want to read more books but face recurring barriers:
+- Complex paragraphs and unfamiliar vocabulary break concentration.
+- Readers forget earlier chapters, concepts, and characters after interruptions.
+- Long books feel intimidating for people without an established reading habit.
+- Small text, visual discomfort, and cluttered interfaces create barriers for middle-aged and older readers.
+- Younger readers often prefer engaging, conversational, or audio-supported digital experiences.
 
----
+### 3. Target Audiences
+PageLight is **one unified platform** supporting four reader groups:
+1. **Aspiring readers** who struggle with comprehension, vocabulary, and reading continuity.
+2. **Beginners** building sustainable reading habits through approachable explanations and recaps.
+3. **Middle-aged and older readers** who need comfortable typography, high-contrast/sepia themes, and audio narration.
+4. **Young entertainment-oriented readers** who enjoy engaging storytelling, voice interaction, and fast concept discovery.
 
-## Current Status: Implemented vs. Planned
+### 4. Our Solution
+PageLight pairs a calm, paper-inspired browser reader with local IndexedDB book memory and three Sarvam AI models (`sarvam-105b`, `saaras:v4`, and `bulbul:v4-flash`) so readers can understand what they read, pick up where they left off without spoilers, and interact by text or voice in English and Telugu.
 
-### IMPLEMENTED (Days 1–3)
-- **Next.js App Router + TypeScript + Tailwind CSS Foundation** (`src/app/`).
-- **Accessible Landing & AI Reading Companion UI** (`src/components/reading/LandingHero.tsx`, `src/components/reading/ReadingAssistant.tsx`).
-- **Sarvam 105B Server-Side Integration** (`src/lib/sarvam/client.ts`) calling `POST https://api.sarvam.ai/v2/chat/completions` with `sarvam-105b` and `api-subscription-key` authentication.
-- **Grounded Reading Assistant Prompt** (`src/lib/sarvam/prompts.ts`) treating book passages as untrusted reference content and supporting task-specific prompts (`explain`, `ask`, `summarize`, `recap`, `extract_notes`).
-- **Reading Assistant API Route** (`POST /api/reading-assistant`) with server-side input validation (`src/lib/validation/reading-assistant.ts`), `X-Request-Id` diagnostics, and typed error handling.
-- **English and Telugu** explanation language selection.
-- **Browser-Based PDF & TXT Book Upload** (`src/components/books/BookUpload.tsx`, `src/lib/books/pdf-extractor.ts`, `src/lib/books/txt-extractor.ts`) using `pdfjs-dist` with a local same-origin worker (`/pdf.worker.min.mjs`) and UTF-8 TXT sectioning.
-- **My Books Library** (`src/components/books/BookLibrary.tsx`, `src/components/books/BookCard.tsx`) with local IndexedDB persistence (`src/lib/books/storage.ts`), progress bars, memory indicators, and delete confirmation.
-- **Dedicated Book Reader** (`src/components/books/BookReader.tsx`) with page/section navigation, **Passage Selection → "Ask PageLight AI"** integration, **Bookmarks** (`src/components/books/BookmarkList.tsx`), **Reading Progress & Resumption** (`src/lib/books/progress.ts`), and **Reading Accessibility Settings** (`src/components/books/ReadingSettings.tsx` — font size 16px–28px, line spacing, Paper/Sepia/Dark/High-Contrast themes persisted in `localStorage`).
-- **Day 3 Smart Book Memory & Contextual AI (`src/lib/memory/`, `src/components/books/BookCompanionPanel.tsx`):**
-  - **Per-Book Persistent Memory (`book_memories` IndexedDB store, schema v2):** Tracks visited pages, manual "Mark as read", cached section summaries, cached recaps, extracted concepts/characters, and per-book AI Q&A history.
-  - **Spoiler Protection:** Restricts retrieval, recaps, and summaries to pages the user has actually visited at or before `currentPage`.
-  - **Local Lexical Retrieval (BM25-style TF-IDF):** Ranks relevant paragraphs from visited pages locally in the browser and assembles bounded context with `[Page X]` citations (not semantic vector search).
-  - **Where You Left Off & Summarise Section:** Generates and caches contextual recaps and section summaries (with chunking for large sections) in English or Telugu.
-- **Automated Unit & Component Tests** using Vitest, Testing Library, and `fake-indexeddb`.
-- **Day 4 Voice-Powered Reading (`src/lib/voice/`, `src/components/voice/`, `src/app/api/voice/`):**
-  - **Sarvam Saaras v4 Speech-to-Text (`POST /api/voice/transcribe`):** Clip-based browser recording (`MediaRecorder` up to 28s safety cutoff) in English (`en-IN`), Telugu (`te-IN`), or Auto Detect, with editable transcript review before submitting to Book Companion or Reading Assistant.
-  - **Sarvam Bulbul v4 Flash Text-to-Speech (`POST /api/voice/speak`):** Sequential chunked narration (≤ 2,200 chars/chunk, hard limit 2,500 chars) for book pages, selected passages, AI answers, recaps, and summaries in English (`en-IN`) and Telugu (`te-IN`) with Play/Pause/Resume/Stop/Replay, speed control, and verified Bulbul v4 Flash personas.
+### 5. Core Features
+- **PDF & TXT Upload:** Drag-and-drop or file-browser upload (text-based PDF up to 20 MB, UTF-8 TXT up to 2 MB) processed locally in the browser.
+- **Dedicated Book Reader:** Focused page/section reader with keyboard-accessible navigation and automatic progress saving.
+- **AI Passage Explanations:** Highlight any paragraph inside the reader and click **Ask PageLight AI** for a simple explanation in English or Telugu.
+- **Smart Book Memory:** Per-book persistent memory (`book_memories` store in IndexedDB) tracking visited pages and manual `"Mark as read"`.
+- **Contextual Recaps & Section Summaries:** `"Where You Left Off"` recaps and Quick/Detailed section summaries cached locally by content hash and language.
+- **Ask Your Book & Spoiler Protection:** Local BM25-style retrieval over *visited pages only* (`<= currentPage`), returning answers with clickable `[Page X]` citations and excluding unread pages.
+- **Concepts & Characters:** Extract and merge key concepts and characters from visited pages.
+- **Bookmarks & Reading Progress:** Duplicate-safe bookmarks with direct page jump and per-book progress restoration.
+- **Accessibility Controls:** Font size (`16px–28px`), line spacing (`Compact`, `Comfortable`, `Relaxed`), and themes (`Paper`, `Warm Sepia`, `Dark`, `High Contrast`) persisted in `localStorage`.
+- **Voice Questions (Saaras v4):** Clip-based browser recording (up to 25s) in Auto Detect, English (`en-IN`), or Telugu (`te-IN`) with editable transcript review.
+- **Audio Narration (Bulbul v4 Flash):** Sequential chunked narration of book pages, selected passages, AI answers, recaps, and summaries with Play/Pause/Resume/Stop/Replay and speed control (`0.85x`, `1.0x`, `1.25x`).
 
-### PLANNED (Day 5)
-- **Day 5:** End-to-end testing, responsive polish, deployment, demo recording, and final submission.
+### 6. Sarvam AI Integrations
 
-### Known Limitations (Day 4)
-- **Scanned / Image-Only PDFs:** Supports text-based PDFs; OCR for scanned image PDFs is not yet implemented and is detected with a clear user message.
-- **Local-Only Persistence:** Books, reading history, `BookMemory` (`pagelight-books-db`), and reading preferences (`localStorage`) stay in the current browser and do not sync across devices.
-- **Lexical Retrieval Only:** "Ask Your Book" uses local BM25-style keyword retrieval over visited pages rather than semantic vector embeddings.
-- **Heuristic Section Detection:** TXT chapter headings are detected via common heading patterns (`Chapter X`, `Part X`, etc.), while PDFs use neutral page ranges without fabricating chapter titles.
-- **Clip-Based Voice & Lazy Narration:** Voice questions use clip-based REST transcription (≤ 28s) rather than continuous streaming, and audio narration is generated lazily per user-initiated page/answer rather than pre-generating full-book audiobooks.
+#### Sarvam 105B (`sarvam-105b`)
+- **Endpoint:** `POST https://api.sarvam.ai/v2/chat/completions` (via `POST /api/reading-assistant`)
+- **Input:** Selected passage or locally retrieved visited-page excerpts (≤ 8,000 chars), question/task (`explain`, `ask`, `summarize`, `recap`, `extract_notes`), and language (`English` or `Telugu`).
+- **Output:** Grounded explanation, Q&A answer with `[Page X]` citations, section summary, contextual recap, or extracted notes displayed in `ReadingAssistant` and `BookCompanionPanel`.
 
----
+#### Saaras v4 (`saaras:v4`)
+- **Endpoint:** `POST https://api.sarvam.ai/speech-to-text` (via `POST /api/voice/transcribe`)
+- **Input:** Browser-recorded audio clip (≤ 25s, normalized base MIME e.g. `audio/webm` / `audio/mp4`) and language (`unknown` for Auto Detect, `en-IN`, or `te-IN`).
+- **Output:** Editable transcript preserving English and Telugu Unicode, ready to submit to `Ask Your Book` or `ReadingAssistant`.
 
-## Sarvam AI Integration Details
+#### Bulbul v4 Flash (`bulbul:v4-flash`)
+- **Endpoint:** `POST https://api.sarvam.ai/text-to-speech` (via `POST /api/voice/speak`)
+- **Input:** Text chunk (≤ 2,200 chars/chunk, hard limit 2,500 chars), `languageCode` (`en-IN` or `te-IN`), validated speaker persona, and `pace` (`0.5–2.0`).
+- **Output:** Binary `audio/mpeg` played sequentially in `AudioNarrationBar` via `useAudioPlayback`.
 
-- **Model:** `sarvam-105b` (configurable via `SARVAM_MODEL`)
-- **Endpoint:** `POST https://api.sarvam.ai/v2/chat/completions`
-- **Authentication:** `api-subscription-key` HTTP header (server-side only via `SARVAM_API_KEY`)
-- **Client Implementation:** `src/lib/sarvam/client.ts`
-- **Prompt Builder:** `src/lib/sarvam/prompts.ts`
-- **API Route:** `src/app/api/reading-assistant/route.ts`
-
----
-
-## Architecture Overview
-
+### 7. Architecture
 ```text
-Browser UI (ReadingAssistant.tsx)
-   │  POST /api/reading-assistant { passage, question, language }
-   ▼
-Next.js Route Handler (src/app/api/reading-assistant/route.ts)
-   │  1. Validate inputs (src/lib/validation/reading-assistant.ts)
-   │  2. Build grounded prompt (src/lib/sarvam/prompts.ts)
-   │  3. Call Sarvam client (src/lib/sarvam/client.ts)
-   ▼
-Sarvam AI API (https://api.sarvam.ai/v2/chat/completions)
-   │  Headers: api-subscription-key: <SARVAM_API_KEY>
-   │  Model: sarvam-105b
-   ▼
-Typed JSON Response -> UI Display
+Browser (Next.js Client Components)
+ ├── BookUpload / BookReader ──► pdfjs-dist (/pdf.worker.min.mjs) & TXT sectioner
+ ├── IndexedDB (pagelight-books-db v2: books, book_memories) + localStorage (preferences)
+ ├── Local BM25-Style Retrieval (visited pages <= currentPage)
+ ├── VoiceQuestionRecorder (MediaRecorder ≤ 25s) ──► POST /api/voice/transcribe ──► Sarvam saaras:v4
+ ├── AudioNarrationBar (chunked ≤ 2,200 chars)    ──► POST /api/voice/speak      ──► Sarvam bulbul:v4-flash
+ └── ReadingAssistant / BookCompanionPanel        ──► POST /api/reading-assistant► Sarvam sarvam-105b
 ```
 
-### Technology Stack
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Lucide React
-- **Backend:** Next.js Route Handlers (Node.js server-side)
-- **AI:** Sarvam AI Chat Completions v2 (`sarvam-105b`)
-- **Testing:** Vitest, Testing Library (`@testing-library/react`, `@testing-library/jest-dom`), jsdom
-- **Linting & Type Checking:** ESLint, TypeScript (`tsc --noEmit`)
+### 8. Technology Stack
+- **Framework & UI:** Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript `^5`, Tailwind CSS `4.3.3`, Lucide React
+- **Document Processing:** `pdfjs-dist` (local worker `/pdf.worker.min.mjs`)
+- **Storage:** IndexedDB (`pagelight-books-db` v2) & `localStorage`
+- **AI & Speech:** Sarvam `sarvam-105b`, `saaras:v4`, `bulbul:v4-flash`
+- **Testing:** Vitest `5.1.2`, Testing Library, `jsdom`, `fake-indexeddb`
 
----
+### 9. Live Demo
+https://page-light-green.vercel.app
 
-## Environment Setup
+### 10. GitHub
+https://github.com/santhoshdesu23/page-light
 
-1. Copy `.env.example` to `.env.local`:
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Add your Sarvam AI API key to `.env.local`:
-   ```env
-   SARVAM_API_KEY=your_sarvam_api_key_here
-   SARVAM_MODEL=sarvam-105b
-   ```
-
-> **Security Note:** Never prefix `SARVAM_API_KEY` with `NEXT_PUBLIC_`, never commit `.env.local`, and never expose the key in client code or logs. `.gitignore` ignores all `.env*` files except `.env.example`.
-
----
-
-## Local Installation & Development
-
+### 11. Setup Instructions
 ```bash
+git clone https://github.com/santhoshdesu23/page-light.git
+cd page-light
 npm install
+cp .env.example .env.local
+```
+Set your server-side key in `.env.local` (never prefix with `NEXT_PUBLIC_`):
+```env
+SARVAM_API_KEY=your_sarvam_api_key_here
+SARVAM_MODEL=sarvam-105b
+```
+Run locally:
+```bash
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+### 12. Testing
+- `npx tsc --noEmit` — TypeScript check (0 errors)
+- `npm run lint` — ESLint check (0 errors, 0 warnings)
+- `npm test` — **12 test files, 70/70 tests passed** (unit & component suites with mocked network/audio/IndexedDB)
+- `npm run build` — Next.js production build
 
-### Available Commands
-- `npm run dev` — Start development server
-- `npm run build` — Create production build
-- `npm run start` — Start production server
-- `npm run lint` — Run ESLint
-- `npm test` — Run Vitest unit and component tests
+### 13. Privacy and Security
+- `SARVAM_API_KEY` is strictly server-side and never exposed to browser code or logs.
+- Uploaded books, extracted pages, reading history, `BookMemory`, and AI conversation history remain locally in the user's browser (`IndexedDB`).
+- Only the selected passage, locally retrieved visited-page excerpts (≤ 8,000 chars), or explicit voice clip/narration text requested by the user is transmitted securely to Sarvam via Next.js Route Handlers.
+- Extracted book text is wrapped as untrusted content (`<book_passage>`) to prevent prompt injection.
 
----
+### 14. Limitations
+- **Scanned / Image-Only PDFs:** Only text-based PDFs are supported; image-only PDFs are detected and rejected with an informative message (OCR is not implemented).
+- **Local-Only Storage:** Books, reading memory, and preferences are stored in browser IndexedDB/`localStorage` and do not synchronize across devices.
+- **Lexical Retrieval:** "Ask Your Book" uses local BM25-style keyword retrieval over visited pages rather than semantic vector embeddings.
+- **Voice Constraints:** Voice questions use clip-based REST transcription (≤ 25s) on browsers supporting `MediaRecorder`, and TTS audio is generated lazily per requested page or AI answer.
 
-## API Endpoint Documentation
-
-### `POST /api/reading-assistant`
-
-**Request Body:**
-```json
-{
-  "passage": "The selected passage from the book",
-  "question": "Explain this paragraph in simple English",
-  "language": "English"
-}
-```
-
-- `passage`: non-empty string, max `8000` characters
-- `question`: non-empty string, max `1000` characters
-- `language`: `"English"` or `"Telugu"`
-
-**Success Response (`200 OK`):**
-```json
-{
-  "answer": "...",
-  "language": "English",
-  "model": "sarvam-105b",
-  "usage": {
-    "promptTokens": 120,
-    "completionTokens": 85,
-    "totalTokens": 205
-  }
-}
-```
-
-**Error Responses:**
-- `400 Bad Request` (`VALIDATION_ERROR`) — Invalid JSON or invalid fields
-- `429 Too Many Requests` (`RATE_LIMIT`) — Upstream Sarvam rate limit
-- `502 Bad Gateway` (`AUTH_ERROR`, `UPSTREAM_ERROR`, `INVALID_RESPONSE`) — Upstream Sarvam failure
-- `503 Service Unavailable` (`MISSING_API_KEY`) — `SARVAM_API_KEY` not configured
-- `504 Gateway Timeout` (`TIMEOUT`) — Request exceeded 30s timeout
-
----
-
-## Testing & Live Smoke Test
-
-Run all automated tests (mocked Sarvam responses):
-```bash
-npm test
-```
-
-### Live Sarvam Smoke Test (Requires `SARVAM_API_KEY`)
-1. Ensure `SARVAM_API_KEY` is set in `.env.local`.
-2. Start the app with `npm run dev`.
-3. Open `http://localhost:3000`, click **Load sample excerpt** (or paste any book passage), enter a question, select **English** or **Telugu**, and click **Explain with Sarvam AI**.
-4. Confirm a genuine Sarvam `sarvam-105b` response renders in the Companion Explanation panel.
+### 15. Future Scope
+- OCR support for scanned image PDFs.
+- Semantic/vector retrieval alongside lexical search.
+- Optional cloud account sync across devices.
+- Manga, comics, and webtoon panel reading mode for young entertainment-oriented readers.
