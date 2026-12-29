@@ -34,12 +34,6 @@ import type {
 const SAMPLE_PASSAGE =
   "It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness, it was the epoch of belief, it was the epoch of incredulity, it was the season of Light, it was the season of Darkness, it was the spring of hope, it was the winter of despair.";
 
-const QUICK_QUESTIONS = [
-  "Explain this paragraph in simple language",
-  "What do the unfamiliar words mean here?",
-  "Summarize the main idea in two sentences",
-];
-
 interface ReadingAssistantProps {
   passageInputRef?: RefObject<HTMLTextAreaElement | null>;
   initialPassage?: string;
@@ -324,22 +318,6 @@ export function ReadingAssistant({
                     setFieldErrors((prev) => ({ ...prev, question: "" }));
                   }}
                 />
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {QUICK_QUESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    onClick={() => {
-                      setQuestion(suggestion);
-                      setFieldErrors((prev) => ({ ...prev, question: "" }));
-                    }}
-                    className="rounded-full border border-[var(--pl-border)] bg-[var(--pl-bg)] px-3 py-1 text-xs text-[var(--pl-muted)] transition-colors hover:border-[var(--pl-accent)] hover:text-[var(--pl-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
               </div>
             </div>
 
