@@ -46,8 +46,8 @@ export async function runMultilingualSarvamChat(
     ];
     const result = await createSarvamChatCompletion(messages, {
       temperature: options.temperature,
-      maxTokens: options.expectJson ? 6000 : options.maxTokens,
-      reasoningEffort: options.expectJson ? "low" : undefined,
+      maxTokens: options.expectJson ? 4096 : options.maxTokens,
+      reasoningEffort: options.expectJson ? "none" : undefined,
       requestId: options.requestId,
     });
     return {
@@ -84,8 +84,8 @@ export async function runMultilingualSarvamChat(
   ];
   const result = await createSarvamChatCompletion(messages, {
     temperature: options.temperature,
-    maxTokens: options.expectJson ? 6000 : options.maxTokens,
-    reasoningEffort: options.expectJson ? "low" : undefined,
+    maxTokens: options.expectJson ? 4096 : options.maxTokens,
+    reasoningEffort: options.expectJson ? "none" : undefined,
     requestId: options.requestId,
   });
 
@@ -140,7 +140,9 @@ export function extractJsonFromAiResponse<T>(rawText: string): T {
   try {
     return JSON.parse(jsonSlice) as T;
   } catch {
-    const cleaned = jsonSlice.replace(/,\s*([}\]])/g, "$1");
+    const cleaned = jsonSlice
+      .replace(/,\s*([}\]])/g, "$1")
+      .replace(/[\r\n]+/g, " ");
     try {
       return JSON.parse(cleaned) as T;
     } catch {
