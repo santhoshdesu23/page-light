@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       userPrompt: `<book_title>${bookTitle}</book_title>\n<section_title>${sectionTitle}</section_title>\n<section_text>\n${passage}\n</section_text>`,
       targetLanguage: languageCode,
       expectJson: true,
-      maxTokens: 1400,
+      maxTokens: 4096,
       requestId,
     });
 

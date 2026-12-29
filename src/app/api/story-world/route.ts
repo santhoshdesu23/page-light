@@ -124,7 +124,7 @@ export async function POST(request: Request) {
       userPrompt: `<section_title>${sectionTitle}</section_title>\n<visited_text>\n${passage}\n</visited_text>`,
       targetLanguage: languageCode,
       expectJson: true,
-      maxTokens: 1600,
+      maxTokens: 4096,
       requestId,
     });
 
