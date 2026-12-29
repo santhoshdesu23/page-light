@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -16,15 +17,33 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { AdaptiveModeSelector } from "@/components/adaptive-reading/AdaptiveModeSelector";
+import { BilingualReaderView } from "@/components/bilingual/BilingualReaderView";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
+import {
+  buildAdaptiveCacheKey,
+  getAdaptiveReadingCache,
+  loadDefaultAdaptiveMode,
+  saveAdaptiveReadingCache,
+  saveDefaultAdaptiveMode,
+} from "@/lib/adaptive-reading/storage";
+import type { AdaptiveReadingMode } from "@/lib/adaptive-reading/types";
+import {
+  buildBilingualCacheKey,
+  getBilingualTranslation,
+  saveBilingualTranslation,
+} from "@/lib/bilingual/storage";
+import type { BilingualViewMode } from "@/lib/bilingual/types";
 import {
   getLanguageDirection,
   isNarrationSupported,
 } from "@/lib/i18n/language-capabilities";
 import type { PageLightLanguageCode } from "@/lib/i18n/types";
 import { createEmptyMemory, hashContent } from "@/lib/memory/history";
+import { detectBookSections, getSectionForPage } from "@/lib/memory/sections";
+import { INACTIVITY_TIMEOUT_MS } from "@/lib/reading-journey/tracker";
 import type { BookMemory } from "@/lib/memory/types";
 import { MAX_PASSAGE_LENGTH } from "@/lib/validation/reading-assistant";
 import type {
@@ -50,6 +69,7 @@ interface BookReaderProps {
   onRemoveBookmark: (bookmarkId: string) => void;
   onToggleMarkAsRead?: (pageNumber: number) => void;
   onUpdateMemory?: (next: BookMemory) => void;
+  onActiveReadingTick?: (elapsedSeconds: number) => void;
   onAskAI: (selectedPassage: string) => void;
   onClose: () => void;
 }
@@ -100,6 +120,7 @@ export function BookReader({
   onRemoveBookmark,
   onToggleMarkAsRead,
   onUpdateMemory,
+  onActiveReadingTick,
   onAskAI,
   onClose,
 }: BookReaderProps) {
@@ -133,6 +154,62 @@ export function BookReader({
   const [translationError, setTranslationError] = useState<string | null>(null);
   const [copiedTranslation, setCopiedTranslation] = useState(false);
   const translationCacheRef = useRef<Map<string, string>>(new Map());
+
+  // Bilingual reading state
+  const [bilingualActive, setBilingualActive] = useState(false);
+  const [bilingualSourceLang, setBilingualSourceLang] =
+    useState<PageLightLanguageCode>("en-IN");
+  const [bilingualTargetLang, setBilingualTargetLang] =
+    useState<PageLightLanguageCode>(
+      languagePreferences.aiResponseLanguage === "en-IN"
+        ? "hi-IN"
+        : languagePreferences.aiResponseLanguage
+    );
+  const [bilingualViewMode, setBilingualViewMode] =
+    useState<BilingualViewMode>("bilingual");
+  const [bilingualTranslatedText, setBilingualTranslatedText] = useState("");
+  const [isBilingualLoading, setIsBilingualLoading] = useState(false);
+  const [bilingualError, setBilingualError] = useState<string | null>(null);
+
+  // Adaptive reading state
+  const [defaultAdaptiveMode, setDefaultAdaptiveMode] =
+    useState<AdaptiveReadingMode>(() => loadDefaultAdaptiveMode());
+  const [adaptiveMode, setAdaptiveMode] = useState<AdaptiveReadingMode>(() =>
+    loadDefaultAdaptiveMode()
+  );
+  const [adaptedText, setAdaptedText] = useState<string | null>(null);
+  const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(false);
+  const [adaptiveError, setAdaptiveError] = useState<string | null>(null);
+
+  // Active reading session tracker (ignores idle browser time)
+  const lastActivityRef = useRef<number>(0);
+  useEffect(() => {
+    lastActivityRef.current = Date.now();
+    const bumpActivity = () => {
+      lastActivityRef.current = Date.now();
+    };
+    window.addEventListener("mousemove", bumpActivity);
+    window.addEventListener("keydown", bumpActivity);
+    window.addEventListener("scroll", bumpActivity, { passive: true });
+    window.addEventListener("touchstart", bumpActivity, { passive: true });
+
+    const intervalId = window.setInterval(() => {
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - lastActivityRef.current <= INACTIVITY_TIMEOUT_MS
+      ) {
+        onActiveReadingTick?.(30);
+      }
+    }, 30_000);
+
+    return () => {
+      window.removeEventListener("mousemove", bumpActivity);
+      window.removeEventListener("keydown", bumpActivity);
+      window.removeEventListener("scroll", bumpActivity);
+      window.removeEventListener("touchstart", bumpActivity);
+      window.clearInterval(intervalId);
+    };
+  }, [onActiveReadingTick]);
   const {
     state: audioState,
     startNarration,
@@ -319,7 +396,166 @@ export function BookReader({
     }, 2500);
   }
 
-  const paragraphs = (pageData?.content ?? "")
+  async function handleAdaptiveModeChange(nextMode: AdaptiveReadingMode) {
+    setAdaptiveMode(nextMode);
+    setAdaptiveError(null);
+    if (nextMode === "standard") {
+      setAdaptedText(null);
+      return;
+    }
+
+    const source = (pageData?.content ?? "").trim();
+    if (!source) return;
+    const langCode = languagePreferences.aiResponseLanguage;
+    const key = buildAdaptiveCacheKey({
+      bookId: book.id,
+      pageNumber: currentPage,
+      mode: nextMode,
+      sourceHash: hashContent(source),
+      languageCode: langCode,
+    });
+
+    try {
+      const cached = await getAdaptiveReadingCache(key);
+      if (cached) {
+        setAdaptedText(cached.adaptedText);
+        return;
+      }
+    } catch {
+      // ignore cache read error
+    }
+
+    setIsAdaptiveLoading(true);
+    try {
+      const res = await fetch("/api/adaptive-reading", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: source.slice(0, 7500),
+          mode: nextMode,
+          language: langCode,
+          bookTitle: book.title,
+          pageNumber: currentPage,
+        }),
+      });
+      const data = (await res.json()) as { adaptedText?: string; error?: string };
+      if (!res.ok || !data.adaptedText) {
+        throw new Error(data.error || "Could not adapt passage.");
+      }
+      setAdaptedText(data.adaptedText);
+      try {
+        await saveAdaptiveReadingCache({
+          cacheKey: key,
+          bookId: book.id,
+          pageNumber: currentPage,
+          mode: nextMode,
+          sourceHash: hashContent(source),
+          languageCode: langCode,
+          adaptedText: data.adaptedText,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch {
+        // ignore cache write error
+      }
+    } catch (err) {
+      setAdaptiveError(
+        err instanceof Error ? err.message : "Adaptive reading failed."
+      );
+      setAdaptiveMode("standard");
+      setAdaptedText(null);
+    } finally {
+      setIsAdaptiveLoading(false);
+    }
+  }
+
+  async function runBilingualTranslate(scope: "page" | "section") {
+    const sections = detectBookSections(book);
+    const currentSection = getSectionForPage(sections, currentPage);
+    const sectionId = currentSection?.id ?? `page-${currentPage}`;
+    const rawText =
+      scope === "section" && currentSection
+        ? book.pages
+            .filter(
+              (p) =>
+                p.pageNumber >= currentSection.startPage &&
+                p.pageNumber <= currentSection.endPage
+            )
+            .map((p) => p.content)
+            .join("\n\n")
+            .slice(0, 12000)
+        : pageData?.content ?? "";
+
+    const cleaned = rawText.trim();
+    if (!cleaned) return;
+
+    setBilingualError(null);
+    const sourceHash = hashContent(cleaned);
+    const cacheKey = buildBilingualCacheKey({
+      bookId: book.id,
+      sectionId: scope === "section" ? sectionId : `page-${currentPage}`,
+      sourceHash,
+      sourceLanguage: bilingualSourceLang,
+      targetLanguage: bilingualTargetLang,
+    });
+
+    try {
+      const cached = await getBilingualTranslation(cacheKey);
+      if (cached) {
+        setBilingualTranslatedText(cached.translatedText);
+        return;
+      }
+    } catch {
+      // ignore cache read error
+    }
+
+    setIsBilingualLoading(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: cleaned,
+          sourceLanguage: bilingualSourceLang,
+          targetLanguage: bilingualTargetLang,
+        }),
+      });
+      const data = (await res.json()) as {
+        translatedText?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.translatedText) {
+        throw new Error(data.error || dict.reader.translationError);
+      }
+      setBilingualTranslatedText(data.translatedText);
+      try {
+        await saveBilingualTranslation({
+          cacheKey,
+          bookId: book.id,
+          sectionId: scope === "section" ? sectionId : `page-${currentPage}`,
+          sourceHash,
+          sourceLanguage: bilingualSourceLang,
+          targetLanguage: bilingualTargetLang,
+          translatedText: data.translatedText,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch {
+        // ignore cache write error
+      }
+    } catch (err) {
+      setBilingualError(
+        err instanceof Error ? err.message : dict.reader.translationError
+      );
+    } finally {
+      setIsBilingualLoading(false);
+    }
+  }
+
+  const displayedContent =
+    adaptiveMode !== "standard" && adaptedText
+      ? adaptedText
+      : pageData?.content ?? "";
+
+  const paragraphs = displayedContent
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
@@ -469,7 +705,20 @@ export function BookReader({
               : "Highlight any difficult paragraph below to ask PageLight AI."}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBilingualActive((prev) => !prev)}
+              aria-pressed={bilingualActive}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                bilingualActive
+                  ? "border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)]"
+                  : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Bilingual Mode</span>
+            </button>
             {selectedPassage && (
               <>
                 <button
@@ -667,6 +916,27 @@ export function BookReader({
           </p>
         )}
 
+        <div className="mt-3">
+          <AdaptiveModeSelector
+            mode={adaptiveMode}
+            defaultMode={defaultAdaptiveMode}
+            isLoading={isAdaptiveLoading}
+            onChangeMode={(m) => void handleAdaptiveModeChange(m)}
+            onSetDefaultMode={(m) => {
+              setDefaultAdaptiveMode(m);
+              saveDefaultAdaptiveMode(m);
+            }}
+          />
+          {adaptiveError && (
+            <p
+              role="alert"
+              className="mt-2 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] px-3 py-2 text-xs text-[var(--pl-danger-fg)]"
+            >
+              {adaptiveError}
+            </p>
+          )}
+        </div>
+
         <div
           ref={readerContentRef}
           onMouseUp={captureSelectionFromReader}
@@ -676,6 +946,30 @@ export function BookReader({
           aria-label={`${book.title} ${unitLabel} ${currentPage} content`}
           className={`mt-4 rounded-xl border ${themeStyle.border} ${themeStyle.container} px-5 py-7 sm:px-10 sm:py-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E]`}
         >
+          {bilingualActive ? (
+            <BilingualReaderView
+              originalText={displayedContent}
+              translatedText={bilingualTranslatedText}
+              sourceLanguage={bilingualSourceLang}
+              targetLanguage={bilingualTargetLang}
+              viewMode={bilingualViewMode}
+              isTranslating={isBilingualLoading}
+              errorMessage={bilingualError}
+              fontSize={preferences.fontSize}
+              lineHeight={LINE_HEIGHT_MAP[preferences.lineSpacing]}
+              proseClassName={themeStyle.prose}
+              mutedClassName={themeStyle.muted}
+              onSourceLanguageChange={setBilingualSourceLang}
+              onTargetLanguageChange={setBilingualTargetLang}
+              onViewModeChange={setBilingualViewMode}
+              onTranslatePage={() => void runBilingualTranslate("page")}
+              onTranslateSection={() => void runBilingualTranslate("section")}
+              onAskAI={(text) => onAskAI(text)}
+              onNarrate={(text, label, lang) =>
+                handleNarrate(text, label, lang)
+              }
+            />
+          ) : (
           <div
             className={`mx-auto max-w-2xl space-y-5 ${themeStyle.prose}`}
             style={{
@@ -683,7 +977,12 @@ export function BookReader({
               lineHeight: LINE_HEIGHT_MAP[preferences.lineSpacing],
             }}
           >
-            {paragraphs.length > 0 ? (
+            {isAdaptiveLoading ? (
+              <div className="flex items-center gap-2 py-8 text-sm text-[var(--pl-accent)]">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Adapting passage for {adaptiveMode} mode...</span>
+              </div>
+            ) : paragraphs.length > 0 ? (
               paragraphs.map((paragraph, idx) => (
                 <p key={`${currentPage}-${idx}`} className="whitespace-pre-wrap break-words">
                   {paragraph}
@@ -696,6 +995,7 @@ export function BookReader({
               </p>
             )}
           </div>
+          )}
         </div>
 
         <nav

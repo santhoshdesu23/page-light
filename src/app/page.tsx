@@ -8,6 +8,7 @@ import { BookReader } from "@/components/books/BookReader";
 import { ExploreStories } from "@/components/discovery/ExploreStories";
 import { LandingHero } from "@/components/reading/LandingHero";
 import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
+import { ReadingJourneyDashboard } from "@/components/reading-journey/ReadingJourneyDashboard";
 import { addBookmarkToBook, removeBookmarkFromBook } from "@/lib/books/bookmarks";
 import {
   DEFAULT_LANGUAGE_PREFERENCES,
@@ -65,6 +66,30 @@ import {
   togglePageMarkedAsRead,
 } from "@/lib/memory/history";
 import type { BookMemory } from "@/lib/memory/types";
+import {
+  listCoachSessions,
+  listSavedVocabulary,
+} from "@/lib/reading-coach/storage";
+import type {
+  ReadingCoachSession,
+  SavedVocabulary,
+} from "@/lib/reading-coach/types";
+import {
+  getReadingGoal,
+  listAllReadingActivity,
+  saveDailyActivity,
+  saveReadingGoal,
+} from "@/lib/reading-journey/storage";
+import {
+  DEFAULT_READING_GOAL,
+  getLocalDateKey,
+  recordActiveReadingTick,
+  recordDailyPageActivity,
+} from "@/lib/reading-journey/tracker";
+import type {
+  ReadingActivity,
+  ReadingGoal,
+} from "@/lib/reading-journey/types";
 
 export default function HomePage() {
   const passageInputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -79,6 +104,13 @@ export default function HomePage() {
     useState<ReadingPreferences>(DEFAULT_PREFERENCES);
   const [languagePreferences, setLanguagePreferences] =
     useState<LanguagePreferences>(DEFAULT_LANGUAGE_PREFERENCES);
+  const [readingGoal, setReadingGoal] =
+    useState<ReadingGoal>(DEFAULT_READING_GOAL);
+  const [activities, setActivities] = useState<ReadingActivity[]>([]);
+  const [savedVocab, setSavedVocab] = useState<SavedVocabulary[]>([]);
+  const [coachSessions, setCoachSessions] = useState<ReadingCoachSession[]>(
+    []
+  );
   const [assistantPassage, setAssistantPassage] = useState<string>("");
   const [assistantPassageVersion, setAssistantPassageVersion] = useState(0);
 
@@ -97,13 +129,25 @@ export default function HomePage() {
       }
 
       try {
-        const [storedBooks, storedMemories, storedCollections, storedWishlist] =
-          await Promise.all([
-            listBooks(),
-            listBookMemories(),
-            listCollections(),
-            listWishlistItems(),
-          ]);
+        const [
+          storedBooks,
+          storedMemories,
+          storedCollections,
+          storedWishlist,
+          storedGoal,
+          storedActivity,
+          storedVocab,
+          storedCoach,
+        ] = await Promise.all([
+          listBooks(),
+          listBookMemories(),
+          listCollections(),
+          listWishlistItems(),
+          getReadingGoal(),
+          listAllReadingActivity(),
+          listSavedVocabulary(),
+          listCoachSessions(),
+        ]);
         if (!cancelled) {
           setPreferences(savedPrefs);
           setLanguagePreferences(savedLangPrefs);
@@ -111,6 +155,10 @@ export default function HomePage() {
           setMemories(storedMemories);
           setCollections(storedCollections);
           setWishlist(storedWishlist);
+          setReadingGoal(storedGoal);
+          setActivities(storedActivity);
+          setSavedVocab(storedVocab);
+          setCoachSessions(storedCoach);
           setStorageError(null);
         }
       } catch (error) {
@@ -181,6 +229,42 @@ export default function HomePage() {
     void persistMemory(initialMemory);
   }
 
+  function trackDailyPage(bookId: string, pageNumber: number) {
+    const todayKey = getLocalDateKey();
+    const existing = activities.find((a) => a.date === todayKey) ?? null;
+    const updated = recordDailyPageActivity(
+      existing,
+      bookId,
+      pageNumber,
+      readingGoal
+    );
+    setActivities((prev) => [
+      updated,
+      ...prev.filter((a) => a.date !== todayKey),
+    ]);
+    void saveDailyActivity(updated);
+  }
+
+  function handleActiveReadingTick(elapsedSeconds: number) {
+    const todayKey = getLocalDateKey();
+    const existing = activities.find((a) => a.date === todayKey) ?? null;
+    const updated = recordActiveReadingTick(
+      existing,
+      elapsedSeconds,
+      readingGoal
+    );
+    setActivities((prev) => [
+      updated,
+      ...prev.filter((a) => a.date !== todayKey),
+    ]);
+    void saveDailyActivity(updated);
+  }
+
+  function handleSaveGoal(nextGoal: ReadingGoal) {
+    setReadingGoal(nextGoal);
+    void saveReadingGoal(nextGoal);
+  }
+
   function handleOpenBook(book: BookDocument) {
     setActiveBookId(book.id);
     const currentMem = memories[book.id] ?? createEmptyMemory(book.id);
@@ -189,6 +273,7 @@ export default function HomePage() {
       book.readingProgress.currentPage
     );
     void persistMemory(visited);
+    trackDailyPage(book.id, book.readingProgress.currentPage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -235,6 +320,7 @@ export default function HomePage() {
       updated.readingProgress.currentPage
     );
     void persistMemory(visited);
+    trackDailyPage(activeBook.id, updated.readingProgress.currentPage);
   }
 
   function handleToggleMarkAsRead(pageNumber: number) {
@@ -485,6 +571,7 @@ export default function HomePage() {
               onRemoveBookmark={handleRemoveBookmark}
               onToggleMarkAsRead={handleToggleMarkAsRead}
               onUpdateMemory={(next) => void persistMemory(next)}
+              onActiveReadingTick={handleActiveReadingTick}
               onAskAI={handleAskAIFromReader}
               onClose={() => setActiveBookId(null)}
             />
@@ -513,6 +600,14 @@ export default function HomePage() {
               onUpdateWishlistStatus={handleUpdateWishlistStatus}
               onRemoveWishlistItem={handleRemoveWishlistItem}
               onMoveWishlistStoryToLibrary={handleMoveWishlistStoryToLibrary}
+            />
+            <ReadingJourneyDashboard
+              books={books}
+              activities={activities}
+              goal={readingGoal}
+              vocab={savedVocab}
+              coachSessions={coachSessions}
+              onSaveGoal={handleSaveGoal}
             />
             <ExploreStories
               books={books}

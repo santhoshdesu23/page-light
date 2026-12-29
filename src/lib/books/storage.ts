@@ -3,11 +3,19 @@ import type { BookMemory } from "@/lib/memory/types";
 import type { BookCollection, BookDocument, WishlistItem } from "./types";
 
 export const BOOKS_DB_NAME = "pagelight-books-db";
-export const BOOKS_DB_VERSION = 3;
+export const BOOKS_DB_VERSION = 4;
 export const BOOKS_STORE_NAME = "books";
 export const MEMORY_STORE_NAME = "book_memories";
 export const COLLECTIONS_STORE_NAME = "collections";
 export const WISHLIST_STORE_NAME = "wishlist";
+export const COACH_SESSIONS_STORE = "reading_coach_sessions";
+export const VOCABULARY_STORE = "saved_vocabulary";
+export const READING_ACTIVITY_STORE = "reading_activity";
+export const READING_META_STORE = "reading_meta";
+export const BILINGUAL_CACHE_STORE = "bilingual_cache";
+export const STORY_WORLD_STORE = "story_world";
+export const ADAPTIVE_CACHE_STORE = "adaptive_cache";
+export const DISCUSSION_SESSIONS_STORE = "discussion_sessions";
 
 export class BookStorageError extends Error {
   readonly code: "UNAVAILABLE" | "QUOTA_EXCEEDED" | "READ_FAILED" | "WRITE_FAILED";
@@ -59,6 +67,41 @@ function openBooksDatabase(customIdb?: IDBFactory): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(WISHLIST_STORE_NAME)) {
         db.createObjectStore(WISHLIST_STORE_NAME, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(COACH_SESSIONS_STORE)) {
+        const s = db.createObjectStore(COACH_SESSIONS_STORE, { keyPath: "id" });
+        s.createIndex("bookId", "bookId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(VOCABULARY_STORE)) {
+        const s = db.createObjectStore(VOCABULARY_STORE, { keyPath: "id" });
+        s.createIndex("bookId", "bookId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(READING_ACTIVITY_STORE)) {
+        db.createObjectStore(READING_ACTIVITY_STORE, { keyPath: "date" });
+      }
+      if (!db.objectStoreNames.contains(READING_META_STORE)) {
+        db.createObjectStore(READING_META_STORE, { keyPath: "key" });
+      }
+      if (!db.objectStoreNames.contains(BILINGUAL_CACHE_STORE)) {
+        const s = db.createObjectStore(BILINGUAL_CACHE_STORE, {
+          keyPath: "cacheKey",
+        });
+        s.createIndex("bookId", "bookId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORY_WORLD_STORE)) {
+        db.createObjectStore(STORY_WORLD_STORE, { keyPath: "bookId" });
+      }
+      if (!db.objectStoreNames.contains(ADAPTIVE_CACHE_STORE)) {
+        const s = db.createObjectStore(ADAPTIVE_CACHE_STORE, {
+          keyPath: "cacheKey",
+        });
+        s.createIndex("bookId", "bookId", { unique: false });
+      }
+      if (!db.objectStoreNames.contains(DISCUSSION_SESSIONS_STORE)) {
+        const s = db.createObjectStore(DISCUSSION_SESSIONS_STORE, {
+          keyPath: "id",
+        });
+        s.createIndex("bookId", "bookId", { unique: false });
       }
     };
 
@@ -182,11 +225,40 @@ export async function deleteBook(
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(
-        [BOOKS_STORE_NAME, MEMORY_STORE_NAME, COLLECTIONS_STORE_NAME],
+        [
+          BOOKS_STORE_NAME,
+          MEMORY_STORE_NAME,
+          COLLECTIONS_STORE_NAME,
+          COACH_SESSIONS_STORE,
+          VOCABULARY_STORE,
+          BILINGUAL_CACHE_STORE,
+          STORY_WORLD_STORE,
+          ADAPTIVE_CACHE_STORE,
+          DISCUSSION_SESSIONS_STORE,
+        ],
         "readwrite"
       );
       tx.objectStore(BOOKS_STORE_NAME).delete(id);
       tx.objectStore(MEMORY_STORE_NAME).delete(id);
+      tx.objectStore(STORY_WORLD_STORE).delete(id);
+
+      const deleteByBookIndex = (storeName: string, keyProp: string) => {
+        const store = tx.objectStore(storeName);
+        const req = store.index("bookId").getAll(id);
+        req.onsuccess = () => {
+          const rows = (req.result as Array<Record<string, unknown>>) ?? [];
+          for (const row of rows) {
+            const k = row[keyProp];
+            if (typeof k === "string") store.delete(k);
+          }
+        };
+      };
+
+      deleteByBookIndex(COACH_SESSIONS_STORE, "id");
+      deleteByBookIndex(VOCABULARY_STORE, "id");
+      deleteByBookIndex(BILINGUAL_CACHE_STORE, "cacheKey");
+      deleteByBookIndex(ADAPTIVE_CACHE_STORE, "cacheKey");
+      deleteByBookIndex(DISCUSSION_SESSIONS_STORE, "id");
 
       const colStore = tx.objectStore(COLLECTIONS_STORE_NAME);
       const getAllCols = colStore.getAll();
@@ -443,6 +515,92 @@ export async function deleteWishlistItem(
           new BookStorageError(
             "WRITE_FAILED",
             "Failed to delete wishlist item from browser storage."
+          )
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function putRecord<T>(
+  storeName: string,
+  record: T,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError("WRITE_FAILED", `Failed to save to ${storeName}.`)
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function getRecord<T>(
+  storeName: string,
+  key: string,
+  customIdb?: IDBFactory
+): Promise<T | null> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    return await new Promise<T | null>((resolve, reject) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve((req.result as T | undefined) ?? null);
+      req.onerror = () =>
+        reject(
+          new BookStorageError("READ_FAILED", `Failed to read from ${storeName}.`)
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function getAllRecords<T>(
+  storeName: string,
+  customIdb?: IDBFactory
+): Promise<T[]> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    return await new Promise<T[]>((resolve, reject) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).getAll();
+      req.onsuccess = () => resolve((req.result as T[] | undefined) ?? []);
+      req.onerror = () =>
+        reject(
+          new BookStorageError("READ_FAILED", `Failed to list ${storeName}.`)
+        );
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteRecord(
+  storeName: string,
+  key: string,
+  customIdb?: IDBFactory
+): Promise<void> {
+  const db = await openBooksDatabase(customIdb);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () =>
+        reject(
+          new BookStorageError(
+            "WRITE_FAILED",
+            `Failed to delete from ${storeName}.`
           )
         );
     });

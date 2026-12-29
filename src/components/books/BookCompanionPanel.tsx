@@ -5,17 +5,23 @@ import {
   AlertCircle,
   BookOpenCheck,
   Brain,
+  Globe,
+  GraduationCap,
   History,
   Layers,
   Loader2,
+  MessageSquare,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   Trash2,
   Volume2,
 } from "lucide-react";
+import { BookDiscussionPanel } from "@/components/book-discussion/BookDiscussionPanel";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { LanguageSelector } from "@/components/i18n/LanguageSelector";
+import { ReadingCoachPanel } from "@/components/reading-coach/ReadingCoachPanel";
+import { StoryWorldPanel } from "@/components/story-world/StoryWorldPanel";
 import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
 import { resolveLanguageCode } from "@/lib/i18n/languages";
 import type { PageLightLanguageCode } from "@/lib/i18n/types";
@@ -43,7 +49,14 @@ import type {
   SupportedLanguage,
 } from "@/types/reading";
 
-type CompanionTab = "ask" | "recap" | "summarize" | "knowledge";
+type CompanionTab =
+  | "ask"
+  | "recap"
+  | "summarize"
+  | "knowledge"
+  | "coach"
+  | "world"
+  | "club";
 
 interface BookCompanionPanelProps {
   book: BookDocument;
@@ -484,6 +497,9 @@ export function BookCompanionPanel({
             { id: "recap", label: "Recap", icon: History },
             { id: "summarize", label: "Summarise", icon: Layers },
             { id: "knowledge", label: "Notes", icon: Brain },
+            { id: "coach", label: "Coach", icon: GraduationCap },
+            { id: "world", label: "World", icon: Globe },
+            { id: "club", label: "Book Club", icon: MessageSquare },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -895,6 +911,49 @@ export function BookCompanionPanel({
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {activeTab === "coach" && (
+        <div className="mt-4">
+          <ReadingCoachPanel
+            bookId={book.id}
+            bookTitle={book.title}
+            sectionId={currentSection?.id ?? `page-${currentPage}`}
+            sectionTitle={currentSection?.title ?? `Page ${currentPage}`}
+            sectionText={sectionTextForHash}
+            fallbackPage={currentPage}
+            languageCode={normalizedLang}
+            onJumpToPage={onJumpToPage}
+            onNarrate={onNarrate}
+          />
+        </div>
+      )}
+
+      {activeTab === "world" && (
+        <div className="mt-4">
+          <StoryWorldPanel
+            bookId={book.id}
+            sectionTitle={currentSection?.title ?? `Page ${currentPage}`}
+            visitedContext={recapContext || sectionTextForHash}
+            visitedPages={eligiblePages}
+            fallbackPage={currentPage}
+            languageCode={normalizedLang}
+            onJumpToPage={onJumpToPage}
+          />
+        </div>
+      )}
+
+      {activeTab === "club" && (
+        <div className="mt-4">
+          <BookDiscussionPanel
+            bookId={book.id}
+            sectionId={currentSection?.id ?? `page-${currentPage}`}
+            sectionTitle={currentSection?.title ?? `Page ${currentPage}`}
+            visitedContext={recapContext || sectionTextForHash}
+            sourcePages={eligiblePages}
+            languageCode={normalizedLang}
+          />
         </div>
       )}
     </aside>

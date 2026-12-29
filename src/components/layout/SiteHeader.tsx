@@ -49,6 +49,12 @@ export function SiteHeader({ theme = "paper", onThemeChange }: SiteHeaderProps) 
             {dict.nav.myBooks}
           </a>
           <a
+            href="#reading-journey"
+            className="text-sm font-medium text-[var(--pl-muted)] hover:text-[var(--pl-fg)] transition-colors"
+          >
+            Journey
+          </a>
+          <a
             href="#reading-assistant"
             className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 text-sm font-medium text-[var(--pl-fg)] hover:border-[var(--pl-accent)] hover:text-[var(--pl-accent)] transition-colors"
           >
