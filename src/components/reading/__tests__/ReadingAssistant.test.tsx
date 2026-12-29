@@ -11,13 +11,19 @@ describe("ReadingAssistant", () => {
     render(<ReadingAssistant />);
 
     expect(
-      screen.getByRole("heading", { name: /ask your ai reading companion/i })
+      screen.getByRole("heading", { name: /ask pagelight/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/paste a passage from your book/i)
+      screen.getByRole("button", { name: /add book/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByLabelText(/what would you like to understand/i)
+      screen.getByRole("button", { name: /paste from clipboard/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(/ask for explanation/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /ask with voice/i })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /explanation language/i })
@@ -56,11 +62,12 @@ describe("ReadingAssistant", () => {
 
     render(<ReadingAssistant />);
 
-    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+    fireEvent.click(screen.getByRole("button", { name: /paste manually/i }));
+    fireEvent.change(screen.getByLabelText(/book passage/i), {
       target: { value: "The quick brown fox jumps over the lazy dog." },
     });
     fireEvent.change(
-      screen.getByLabelText(/what would you like to understand/i),
+      screen.getByLabelText(/ask for explanation/i),
       {
         target: { value: "Explain this sentence." },
       }
@@ -119,11 +126,12 @@ describe("ReadingAssistant", () => {
 
     render(<ReadingAssistant />);
 
-    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+    fireEvent.click(screen.getByRole("button", { name: /paste manually/i }));
+    fireEvent.change(screen.getByLabelText(/book passage/i), {
       target: { value: "A short book passage." },
     });
     fireEvent.change(
-      screen.getByLabelText(/what would you like to understand/i),
+      screen.getByLabelText(/ask for explanation/i),
       {
         target: { value: "Explain in Telugu" },
       }
@@ -166,11 +174,13 @@ describe("ReadingAssistant", () => {
 
     render(<ReadingAssistant />);
 
+    fireEvent.click(screen.getByRole("button", { name: /paste manually/i }));
+
     const passageInput = screen.getByLabelText(
-      /paste a passage from your book/i
+      /book passage/i
     ) as HTMLTextAreaElement;
     const questionInput = screen.getByLabelText(
-      /what would you like to understand/i
+      /ask for explanation/i
     ) as HTMLTextAreaElement;
 
     fireEvent.change(passageInput, { target: { value: "Passage text" } });
@@ -185,7 +195,7 @@ describe("ReadingAssistant", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /clear/i }));
 
-    expect(passageInput.value).toBe("");
+    expect(screen.queryByLabelText(/book passage/i)).not.toBeInTheDocument();
     expect(questionInput.value).toBe("");
     expect(
       screen.getByText(/your explanation will appear here/i)
@@ -203,11 +213,12 @@ describe("ReadingAssistant", () => {
 
     render(<ReadingAssistant />);
 
-    fireEvent.change(screen.getByLabelText(/paste a passage from your book/i), {
+    fireEvent.click(screen.getByRole("button", { name: /paste manually/i }));
+    fireEvent.change(screen.getByLabelText(/book passage/i), {
       target: { value: "Passage text for duplicate guard." },
     });
     fireEvent.change(
-      screen.getByLabelText(/what would you like to understand/i),
+      screen.getByLabelText(/ask for explanation/i),
       { target: { value: "Explain this." } }
     );
 
@@ -257,11 +268,13 @@ describe("ReadingAssistant", () => {
 
     render(<ReadingAssistant />);
 
+    fireEvent.click(screen.getByRole("button", { name: /paste manually/i }));
+
     const passageInput = screen.getByLabelText(
-      /paste a passage from your book/i
+      /book passage/i
     ) as HTMLTextAreaElement;
     const questionInput = screen.getByLabelText(
-      /what would you like to understand/i
+      /ask for explanation/i
     ) as HTMLTextAreaElement;
 
     fireEvent.change(passageInput, { target: { value: "Preserved passage." } });

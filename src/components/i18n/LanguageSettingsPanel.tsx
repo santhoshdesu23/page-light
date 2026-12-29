@@ -11,6 +11,15 @@ interface LanguageSettingsPanelProps {
   onChange: (next: LanguagePreferences) => void;
 }
 
+const FULL_UI_LOCALES = new Set<PageLightLanguageCode>([
+  "en-IN",
+  "hi-IN",
+  "te-IN",
+  "ta-IN",
+  "bn-IN",
+  "ur-IN",
+]);
+
 export function LanguageSettingsPanel({
   preferences,
   onChange,
@@ -18,6 +27,7 @@ export function LanguageSettingsPanel({
   const { dict } = useI18n();
   const chatDirect = isChatSupported(preferences.aiResponseLanguage);
   const narrationNative = isNarrationSupported(preferences.narrationLanguage);
+  const hasFullUiCoverage = FULL_UI_LOCALES.has(preferences.appLanguage);
 
   return (
     <div className="space-y-4 border-t border-[var(--pl-border)] pt-4">
@@ -28,11 +38,11 @@ export function LanguageSettingsPanel({
         </h3>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <LanguageSelector
             id="lang-pref-app"
-            label={dict.settings.appLanguage}
+            label="Interface Language"
             value={preferences.appLanguage}
             searchPlaceholder={dict.settings.searchLanguagePlaceholder}
             onChange={(code) =>
@@ -42,12 +52,20 @@ export function LanguageSettingsPanel({
               })
             }
           />
+          <p className="mt-1 text-[11px] text-[var(--pl-muted)]">
+            Changes PageLight&apos;s menus and controls. Does not translate your book.
+          </p>
+          {!hasFullUiCoverage && (
+            <p className="mt-0.5 text-[10px] font-medium text-[var(--pl-accent)]">
+              Primary UI localized · English fallback used for secondary labels.
+            </p>
+          )}
         </div>
 
         <div>
           <LanguageSelector
             id="lang-pref-ai"
-            label={dict.settings.aiResponseLanguage}
+            label="Reading & Explanation Language"
             value={preferences.aiResponseLanguage}
             capability="chat"
             supportedBadgeLabel={dict.settings.directChatBadge}
@@ -61,9 +79,9 @@ export function LanguageSettingsPanel({
             }
           />
           <p className="mt-1 text-[11px] text-[var(--pl-muted)]">
-            {chatDirect
-              ? dict.settings.directChatBadge
-              : dict.settings.translatedChatBadge}
+            Controls the language used for AI explanations and translated reading content (
+            {chatDirect ? dict.settings.directChatBadge : dict.settings.translatedChatBadge}
+            ).
           </p>
         </div>
 

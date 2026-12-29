@@ -71,6 +71,33 @@ export function ReadingJourneyDashboard({
     [activities, todayKey]
   );
 
+  // Celebrate real streak increases / milestones (1, 3, 7, 30) once per day in sessionStorage
+  const streakCelebration = useMemo(() => {
+    if (!todayKey || streaks.currentStreak <= 0) return false;
+    if (typeof window === "undefined") return false;
+    try {
+      const seenKey = `pagelight:streak-celebrated:${todayKey}:${streaks.currentStreak}`;
+      if (!window.sessionStorage.getItem(seenKey)) {
+        window.sessionStorage.setItem(seenKey, "1");
+        return true;
+      }
+    } catch {
+      return false;
+    }
+    return false;
+  }, [todayKey, streaks.currentStreak]);
+
+  const milestoneLabel =
+    streaks.currentStreak >= 30
+      ? "30-Day Milestone!"
+      : streaks.currentStreak >= 7
+        ? "7-Day Milestone!"
+        : streaks.currentStreak >= 3
+          ? "3-Day Streak!"
+          : streaks.currentStreak === 1
+            ? "First Reading Day!"
+            : null;
+
   const weeklyReport = useMemo(
     () =>
       todayKey
@@ -161,9 +188,16 @@ export function ReadingJourneyDashboard({
               weekly milestones.
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-[var(--pl-accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--pl-accent)]">
+          <div
+            className={`inline-flex items-center gap-2 rounded-full bg-[var(--pl-accent-soft)] px-3.5 py-1.5 text-xs font-semibold text-[var(--pl-accent)] ${
+              streakCelebration ? "pl-streak-animate" : ""
+            }`}
+          >
             <Flame className="h-4 w-4" aria-hidden="true" />
-            <span>{streaks.currentStreak} day streak</span>
+            <span>
+              {streaks.currentStreak} day streak
+              {streakCelebration && milestoneLabel ? ` · ${milestoneLabel}` : ""}
+            </span>
           </div>
         </div>
 

@@ -5,7 +5,9 @@ import { I18nProvider } from "@/components/i18n/I18nProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BookLibrary } from "@/components/books/BookLibrary";
 import { BookReader } from "@/components/books/BookReader";
+import { BookCatalogSearch } from "@/components/catalog/BookCatalogSearch";
 import { ExploreStories } from "@/components/discovery/ExploreStories";
+import { ProfileDrawer } from "@/components/profile/ProfileDrawer";
 import { LandingHero } from "@/components/reading/LandingHero";
 import { ReadingAssistant } from "@/components/reading/ReadingAssistant";
 import { ReadingJourneyDashboard } from "@/components/reading-journey/ReadingJourneyDashboard";
@@ -47,6 +49,12 @@ import {
 } from "@/lib/books/storage";
 import { getLanguageDirection } from "@/lib/i18n/language-capabilities";
 import type { LanguagePreferences } from "@/lib/i18n/types";
+import {
+  DEFAULT_GUEST_PROFILE,
+  loadGuestProfile,
+  saveGuestProfile,
+} from "@/lib/profile/storage";
+import type { GuestProfile } from "@/lib/profile/types";
 import type {
   BookCollection,
   BookDocument,
@@ -111,6 +119,10 @@ export default function HomePage() {
   const [coachSessions, setCoachSessions] = useState<ReadingCoachSession[]>(
     []
   );
+  const [guestProfile, setGuestProfile] = useState<GuestProfile>(
+    DEFAULT_GUEST_PROFILE
+  );
+  const [profileOpen, setProfileOpen] = useState(false);
   const [assistantPassage, setAssistantPassage] = useState<string>("");
   const [assistantPassageVersion, setAssistantPassageVersion] = useState(0);
 
@@ -119,6 +131,7 @@ export default function HomePage() {
     async function hydrateLibrary() {
       const savedPrefs = loadPreferences();
       const savedLangPrefs = loadLanguagePreferences();
+      const savedProfile = loadGuestProfile();
       if (typeof document !== "undefined") {
         document.documentElement.setAttribute("data-theme", savedPrefs.theme);
         document.documentElement.setAttribute("lang", savedLangPrefs.appLanguage);
@@ -151,6 +164,7 @@ export default function HomePage() {
         if (!cancelled) {
           setPreferences(savedPrefs);
           setLanguagePreferences(savedLangPrefs);
+          setGuestProfile(savedProfile);
           setBooks(storedBooks);
           setMemories(storedMemories);
           setCollections(storedCollections);
@@ -165,6 +179,7 @@ export default function HomePage() {
         if (!cancelled) {
           setPreferences(savedPrefs);
           setLanguagePreferences(savedLangPrefs);
+          setGuestProfile(savedProfile);
           setStorageError(
             error instanceof BookStorageError
               ? error.message
@@ -554,6 +569,26 @@ export default function HomePage() {
           onThemeChange={(theme) =>
             handlePreferencesChange({ ...preferences, theme })
           }
+          profileInitials={guestProfile.initials}
+          onOpenProfile={() => setProfileOpen(true)}
+        />
+
+        <ProfileDrawer
+          open={profileOpen}
+          onClose={() => setProfileOpen(false)}
+          profile={guestProfile}
+          onUpdateProfile={(next) => {
+            setGuestProfile(next);
+            saveGuestProfile(next);
+          }}
+          theme={preferences.theme}
+          onThemeChange={(theme) =>
+            handlePreferencesChange({ ...preferences, theme })
+          }
+          books={books}
+          wishlist={wishlist}
+          activities={activities}
+          goal={readingGoal}
         />
 
         <main className="flex-1">
@@ -609,6 +644,17 @@ export default function HomePage() {
               coachSessions={coachSessions}
               onSaveGoal={handleSaveGoal}
             />
+            <BookCatalogSearch
+              onImportBook={handleBookImported}
+              onOpenBook={handleOpenBook}
+              onAddToWishlist={(item) =>
+                handleAddManualWishlist({
+                  title: item.title,
+                  author: item.authors[0],
+                  notes: `${item.sourceLabel} · ${item.sourceUrl}`,
+                })
+              }
+            />
             <ExploreStories
               books={books}
               wishlistStoryIds={wishlistStoryIds}
@@ -624,6 +670,13 @@ export default function HomePage() {
           passageInputRef={passageInputRef}
           initialPassage={assistantPassage}
           autoFocusQuestion={assistantPassageVersion > 0}
+          books={books}
+          onOpenAddBook={() => {
+            setActiveBookId(null);
+            document
+              .getElementById("my-books")
+              ?.scrollIntoView({ behavior: "smooth" });
+          }}
         />
       </main>
 

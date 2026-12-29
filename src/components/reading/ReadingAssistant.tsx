@@ -3,16 +3,22 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import {
   AlertCircle,
+  BookOpen,
   BookText,
+  ClipboardPaste,
   Loader2,
+  Mic,
+  Plus,
   RotateCcw,
   Sparkles,
   Volume2,
+  X,
 } from "lucide-react";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { AudioNarrationBar } from "@/components/voice/AudioNarrationBar";
 import { VoiceQuestionRecorder } from "@/components/voice/VoiceQuestionRecorder";
+import type { BookDocument } from "@/lib/books/types";
 import { getLanguageDisplayName, resolveLanguageCode } from "@/lib/i18n/languages";
 import {
   getLanguageDirection,
@@ -38,16 +44,27 @@ interface ReadingAssistantProps {
   passageInputRef?: RefObject<HTMLTextAreaElement | null>;
   initialPassage?: string;
   autoFocusQuestion?: boolean;
+  books?: BookDocument[];
+  onOpenAddBook?: () => void;
 }
 
 export function ReadingAssistant({
   passageInputRef,
   initialPassage = "",
   autoFocusQuestion = false,
+  books = [],
+  onOpenAddBook,
 }: ReadingAssistantProps) {
   const { dict, languagePreferences } = useI18n();
   const questionInputRef = useRef<HTMLTextAreaElement | null>(null);
   const [passage, setPassage] = useState(initialPassage);
+  const [attachmentLabel, setAttachmentLabel] = useState<string>(
+    initialPassage ? "Selected excerpt" : ""
+  );
+  const [showPassageEditor, setShowPassageEditor] = useState(false);
+  const [showBookPicker, setShowBookPicker] = useState(false);
+  const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
+  const [clipboardNotice, setClipboardNotice] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [language, setLanguage] = useState<SupportedLanguage>(
     languagePreferences.aiResponseLanguage
@@ -182,8 +199,12 @@ export function ReadingAssistant({
 
   function handleClear() {
     setPassage("");
+    setAttachmentLabel("");
+    setShowPassageEditor(false);
+    setShowBookPicker(false);
+    setClipboardNotice(null);
     setQuestion("");
-    setLanguage("English");
+    setLanguage("en-IN");
     setResult(null);
     setErrorMessage(null);
     setFieldErrors({});
@@ -191,11 +212,63 @@ export function ReadingAssistant({
 
   function handleLoadSample() {
     setPassage(SAMPLE_PASSAGE);
+    setAttachmentLabel("Sample excerpt");
+    setShowPassageEditor(false);
+    setClipboardNotice(null);
     if (!question.trim()) {
       setQuestion("Explain this paragraph in simple language");
     }
     setFieldErrors({});
     setErrorMessage(null);
+  }
+
+  async function handlePasteFromClipboard() {
+    setClipboardNotice(null);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.clipboard ||
+      typeof navigator.clipboard.readText !== "function"
+    ) {
+      setClipboardNotice(
+        "Clipboard access is unavailable here. Please paste your passage below."
+      );
+      setShowPassageEditor(true);
+      return;
+    }
+
+    try {
+      const clipText = await navigator.clipboard.readText();
+      const trimmed = clipText.trim();
+      if (!trimmed) {
+        setClipboardNotice(
+          "Your clipboard is empty. Paste your passage manually below."
+        );
+        setShowPassageEditor(true);
+        return;
+      }
+      setPassage(trimmed.slice(0, MAX_PASSAGE_LENGTH));
+      setAttachmentLabel("Clipboard passage");
+      setShowPassageEditor(false);
+      setFieldErrors((prev) => ({ ...prev, passage: "" }));
+    } catch {
+      setClipboardNotice(
+        "Clipboard permission was denied. Please paste your passage manually below."
+      );
+      setShowPassageEditor(true);
+    }
+  }
+
+  function handleAttachBook(book: BookDocument) {
+    const pageNum = book.readingProgress.currentPage;
+    const pageContent =
+      book.pages.find((p) => p.pageNumber === pageNum)?.content ??
+      book.pages[0]?.content ??
+      "";
+    setPassage(pageContent.slice(0, MAX_PASSAGE_LENGTH));
+    setAttachmentLabel(`${book.title} (p. ${pageNum})`);
+    setShowBookPicker(false);
+    setShowPassageEditor(false);
+    setFieldErrors((prev) => ({ ...prev, passage: "" }));
   }
 
   return (
@@ -204,18 +277,17 @@ export function ReadingAssistant({
       aria-labelledby="assistant-heading"
       className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6"
     >
-      <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-8">
-        <div className="flex flex-col gap-3 border-b border-[var(--pl-border)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-5 shadow-xs sm:p-7">
+        <div className="flex flex-col gap-2 border-b border-[var(--pl-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2
               id="assistant-heading"
               className="text-2xl font-bold tracking-tight text-[var(--pl-fg)]"
             >
-              Ask Your AI Reading Companion
+              Ask PageLight
             </h2>
-            <p className="mt-1 text-sm text-[var(--pl-muted)] sm:text-base">
-              Understand difficult passages, explore new ideas and make reading
-              easier.
+            <p className="mt-1 text-sm text-[var(--pl-muted)]">
+              Understand any passage with your AI reading companion.
             </p>
           </div>
 
@@ -224,51 +296,157 @@ export function ReadingAssistant({
             onClick={handleLoadSample}
             className="self-start rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-1.5 text-xs font-medium text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] cursor-pointer sm:self-auto"
           >
-            Load sample excerpt
+            Try a sample
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <form onSubmit={handleSubmit} noValidate className="space-y-5 lg:col-span-7">
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="passage-input"
-                  className="block text-sm font-semibold text-[var(--pl-fg)]"
+        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form onSubmit={handleSubmit} noValidate className="space-y-4 lg:col-span-7">
+            {/* Compact Book Input Toolbar */}
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (books.filter((b) => !b.archived).length > 0) {
+                      setShowBookPicker((prev) => !prev);
+                    } else if (onOpenAddBook) {
+                      onOpenAddBook();
+                    } else {
+                      document
+                        .getElementById("my-books")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:border-[var(--pl-accent)] cursor-pointer"
                 >
-                  Paste a passage from your book
-                </label>
-                <span className="text-xs text-[var(--pl-muted)]">
-                  {passage.length.toLocaleString()} /{" "}
-                  {MAX_PASSAGE_LENGTH.toLocaleString()}
-                </span>
+                  <Plus className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
+                  <span>Add Book</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handlePasteFromClipboard()}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:border-[var(--pl-accent)] cursor-pointer"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
+                  <span>Paste from Clipboard</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassageEditor((prev) => !prev)}
+                  className="rounded-lg px-2.5 py-2 text-xs font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] hover:text-[var(--pl-fg)] cursor-pointer"
+                >
+                  {showPassageEditor ? "Hide text box" : "Paste manually"}
+                </button>
               </div>
-              <textarea
-                ref={passageInputRef}
-                id="passage-input"
-                name="passage"
-                rows={6}
-                value={passage}
-                onChange={(e) => {
-                  setPassage(e.target.value);
-                  if (fieldErrors.passage) {
-                    setFieldErrors((prev) => ({ ...prev, passage: "" }));
-                  }
-                }}
-                placeholder="Paste a paragraph or excerpt you want help understanding..."
-                aria-invalid={Boolean(fieldErrors.passage)}
-                aria-describedby={
-                  fieldErrors.passage ? "passage-error" : "passage-hint"
-                }
-                className="mt-2 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-3 text-base leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
-              />
-              {fieldErrors.passage ? (
-                <p id="passage-error" className="mt-1.5 text-xs font-medium text-[#B42318]">
+
+              {showBookPicker && (
+                <div className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-bg)] p-3 text-xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-[var(--pl-fg)]">
+                      Attach current page from My Books:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowBookPicker(false);
+                        onOpenAddBook?.();
+                      }}
+                      className="text-[11px] font-semibold text-[var(--pl-accent)] hover:underline cursor-pointer"
+                    >
+                      + Upload PDF/TXT
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {books
+                      .filter((b) => !b.archived)
+                      .map((b) => (
+                        <button
+                          key={b.id}
+                          type="button"
+                          onClick={() => handleAttachBook(b)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 font-medium text-[var(--pl-fg)] hover:border-[var(--pl-accent)] cursor-pointer"
+                        >
+                          <BookOpen className="h-3 w-3 text-[var(--pl-accent)]" />
+                          <span className="max-w-44 truncate">{b.title}</span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
+
+              {passage.trim() && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] px-3 py-1.5 text-xs">
+                  <span className="font-medium text-[var(--pl-fg)]">
+                    Attached: {attachmentLabel || "Passage"} (
+                    {passage.length.toLocaleString()} chars)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPassageEditor((prev) => !prev)}
+                      className="font-semibold text-[var(--pl-accent)] hover:underline cursor-pointer"
+                    >
+                      {showPassageEditor ? "Done" : "View / Edit"}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Remove attached passage"
+                      onClick={() => {
+                        setPassage("");
+                        setAttachmentLabel("");
+                      }}
+                      className="rounded p-0.5 text-[var(--pl-muted)] hover:text-[var(--pl-fg)] cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {clipboardNotice && (
+                <p className="text-xs text-[var(--pl-muted)]">{clipboardNotice}</p>
+              )}
+
+              {showPassageEditor && (
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="passage-input"
+                      className="block text-xs font-semibold text-[var(--pl-fg)]"
+                    >
+                      Book passage
+                    </label>
+                    <span className="text-[11px] text-[var(--pl-muted)]">
+                      {passage.length.toLocaleString()} /{" "}
+                      {MAX_PASSAGE_LENGTH.toLocaleString()}
+                    </span>
+                  </div>
+                  <textarea
+                    ref={passageInputRef}
+                    id="passage-input"
+                    name="passage"
+                    rows={4}
+                    value={passage}
+                    onChange={(e) => {
+                      setPassage(e.target.value);
+                      if (!attachmentLabel) setAttachmentLabel("Manual passage");
+                      if (fieldErrors.passage) {
+                        setFieldErrors((prev) => ({ ...prev, passage: "" }));
+                      }
+                    }}
+                    placeholder="Paste a paragraph or excerpt you want help understanding..."
+                    aria-invalid={Boolean(fieldErrors.passage)}
+                    className="mt-1.5 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-2 text-sm leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              {fieldErrors.passage && (
+                <p id="passage-error" className="text-xs font-medium text-[#B42318]">
                   {fieldErrors.passage}
-                </p>
-              ) : (
-                <p id="passage-hint" className="mt-1.5 text-xs text-[var(--pl-muted)]">
-                  Day 1 answers are grounded strictly in the passage you provide.
                 </p>
               )}
             </div>
@@ -279,18 +457,40 @@ export function ReadingAssistant({
                   htmlFor="question-input"
                   className="block text-sm font-semibold text-[var(--pl-fg)]"
                 >
-                  What would you like to understand?
+                  Ask for explanation
                 </label>
-                <span className="text-xs text-[var(--pl-muted)]">
-                  {question.length.toLocaleString()} /{" "}
-                  {MAX_QUESTION_LENGTH.toLocaleString()}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[var(--pl-muted)]">
+                    {question.length.toLocaleString()} /{" "}
+                    {MAX_QUESTION_LENGTH.toLocaleString()}
+                  </span>
+                  <button
+                    type="button"
+                    title="Ask with Voice"
+                    aria-label="Ask with Voice"
+                    aria-expanded={showVoiceRecorder}
+                    onClick={() => setShowVoiceRecorder((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      showVoiceRecorder
+                        ? "border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)]"
+                        : "border-[var(--pl-border-strong)] bg-[var(--pl-bg)] text-[var(--pl-fg)] hover:border-[var(--pl-accent)]"
+                    }`}
+                  >
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Ask with Voice</span>
+                    <span className="text-[10px] text-[var(--pl-muted)]">
+                      ({languagePreferences.voiceInputLanguage === "auto"
+                        ? "Auto"
+                        : languagePreferences.voiceInputLanguage})
+                    </span>
+                  </button>
+                </div>
               </div>
               <textarea
                 ref={questionInputRef}
                 id="question-input"
                 name="question"
-                rows={3}
+                rows={2}
                 value={question}
                 onChange={(e) => {
                   setQuestion(e.target.value);
@@ -298,12 +498,12 @@ export function ReadingAssistant({
                     setFieldErrors((prev) => ({ ...prev, question: "" }));
                   }
                 }}
-                placeholder="e.g., Explain this paragraph in simple English, or define unfamiliar words"
+                placeholder="Ask PageLight to explain this passage..."
                 aria-invalid={Boolean(fieldErrors.question)}
                 aria-describedby={
                   fieldErrors.question ? "question-error" : undefined
                 }
-                className="mt-2 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
+                className="mt-1.5 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-2 text-sm leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none"
               />
               {fieldErrors.question && (
                 <p id="question-error" className="mt-1.5 text-xs font-medium text-[#B42318]">
@@ -311,14 +511,16 @@ export function ReadingAssistant({
                 </p>
               )}
 
-              <div className="mt-2.5">
-                <VoiceQuestionRecorder
-                  onUseTranscript={(text) => {
-                    setQuestion(text);
-                    setFieldErrors((prev) => ({ ...prev, question: "" }));
-                  }}
-                />
-              </div>
+              {showVoiceRecorder && (
+                <div className="mt-2.5">
+                  <VoiceQuestionRecorder
+                    onUseTranscript={(text) => {
+                      setQuestion(text);
+                      setFieldErrors((prev) => ({ ...prev, question: "" }));
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <div>

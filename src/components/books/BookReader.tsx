@@ -57,6 +57,7 @@ import { useAudioPlayback } from "@/lib/voice/useAudioPlayback";
 import { getSpeakersForLanguage } from "@/lib/voice/voice-config";
 import { BookCompanionPanel } from "./BookCompanionPanel";
 import { BookmarkList } from "./BookmarkList";
+import { MiniReaderDock } from "./MiniReaderDock";
 import { ReadingSettings } from "./ReadingSettings";
 
 interface BookReaderProps {
@@ -180,6 +181,12 @@ export function BookReader({
   const [adaptedText, setAdaptedText] = useState<string | null>(null);
   const [isAdaptiveLoading, setIsAdaptiveLoading] = useState(false);
   const [adaptiveError, setAdaptiveError] = useState<string | null>(null);
+
+  // Mobile / Compact Reader layout modes
+  const [readerLayout, setReaderLayout] = useState<
+    "standard" | "one-hand" | "split" | "mini"
+  >("standard");
+  const [oneHandSide, setOneHandSide] = useState<"left" | "right">("right");
 
   // Active reading session tracker (ignores idle browser time)
   const lastActivityRef = useRef<number>(0);
@@ -560,6 +567,39 @@ export function BookReader({
     .map((p) => p.trim())
     .filter(Boolean);
 
+  if (readerLayout === "mini") {
+    return (
+      <MiniReaderDock
+        bookTitle={book.title}
+        currentPage={currentPage}
+        totalPages={book.totalPages}
+        percentage={book.readingProgress.percentage}
+        audioStatus={audioState.status}
+        onPrevPage={() => navigateToPage(Math.max(1, currentPage - 1))}
+        onNextPage={() =>
+          navigateToPage(Math.min(book.totalPages, currentPage + 1))
+        }
+        onToggleAudio={() => {
+          if (audioState.status === "playing") {
+            pauseAudio();
+          } else if (audioState.status === "paused") {
+            void resumeAudio();
+          } else {
+            handleNarrate(
+              pageData?.content ?? "",
+              `${unitLabel} ${currentPage}`
+            );
+          }
+        }}
+        onExpand={() => setReaderLayout("standard")}
+        onClose={() => {
+          stopAudio();
+          onClose();
+        }}
+      />
+    );
+  }
+
   return (
     <section
       aria-labelledby="reader-book-title"
@@ -706,6 +746,39 @@ export function BookReader({
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="Reader layout mode"
+              className="inline-flex rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] p-0.5 text-[11px]"
+            >
+              {(
+                [
+                  { id: "standard", label: "Standard" },
+                  { id: "one-hand", label: "One-Hand" },
+                  { id: "split", label: "Split" },
+                  { id: "mini", label: "Mini" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={readerLayout === m.id}
+                  onClick={() => {
+                    setReaderLayout(m.id);
+                    if (m.id === "split") {
+                      setBilingualActive(true);
+                    }
+                  }}
+                  className={`rounded-md px-2 py-1 font-semibold cursor-pointer ${
+                    readerLayout === m.id
+                      ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
+                      : "text-[var(--pl-muted)] hover:text-[var(--pl-fg)]"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={() => setBilingualActive((prev) => !prev)}
@@ -1026,6 +1099,68 @@ export function BookReader({
             <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </nav>
+        {readerLayout === "one-hand" && (
+          <div
+            aria-label="One-hand reader toolbar"
+            className={`sticky bottom-3 z-20 mt-4 flex ${
+              oneHandSide === "left" ? "justify-start" : "justify-end"
+            }`}
+          >
+            <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--pl-border-strong)] bg-[var(--pl-surface)]/95 p-2 shadow-lg backdrop-blur-sm text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setOneHandSide((s) => (s === "left" ? "right" : "left"))
+                }
+                className="rounded-lg border border-[var(--pl-border)] bg-[var(--pl-bg)] px-2 py-1.5 text-[11px] font-medium text-[var(--pl-muted)] cursor-pointer"
+              >
+                {oneHandSide === "left" ? "Left → Right" : "Right → Left"}
+              </button>
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                aria-label="One-hand previous page"
+                onClick={() => navigateToPage(currentPage - 1)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="One-hand bookmark"
+                onClick={handleBookmarkButton}
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] cursor-pointer"
+              >
+                <Bookmark
+                  className={`h-4 w-4 ${isBookmarked ? "fill-[var(--pl-accent)] text-[var(--pl-accent)]" : ""}`}
+                />
+              </button>
+              <button
+                type="button"
+                aria-label="One-hand audio"
+                onClick={() =>
+                  handleNarrate(
+                    pageData?.content ?? "",
+                    `${unitLabel} ${currentPage}`
+                  )
+                }
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4 text-[var(--pl-accent)]" />
+              </button>
+              <button
+                type="button"
+                disabled={currentPage >= book.totalPages}
+                aria-label="One-hand next page"
+                onClick={() => navigateToPage(currentPage + 1)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--pl-accent)] text-[var(--pl-accent-fg)] disabled:opacity-40 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {onUpdateMemory && showCompanion && (
           <div className="mt-6">
             <BookCompanionPanel

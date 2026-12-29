@@ -98,3 +98,23 @@ body {
   background: var(--pl-selection-bg);
   color: var(--pl-selection-fg);
 }
+
+@keyframes pl-streak-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.pl-streak-animate {
+  animation: pl-streak-pulse 700ms ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-streak-animate {
+    animation: none;
+  }
+}
