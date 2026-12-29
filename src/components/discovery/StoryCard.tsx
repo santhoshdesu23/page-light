@@ -47,7 +47,7 @@ export function StoryCard({
           />
           <div className="relative flex h-full flex-col justify-end p-4">
             <span
-              className="inline-block w-fit rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold"
+              className="inline-block w-fit rounded-full bg-[var(--pl-surface)]/90 px-2.5 py-0.5 text-[11px] font-semibold"
               style={{ color: story.coverAccent }}
             >
               {story.genre}
@@ -56,7 +56,7 @@ export function StoryCard({
         </button>
 
         <div className="p-4">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#575049]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[var(--pl-muted)]">
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3 w-3" aria-hidden="true" />
               {story.readingTimeMinutes} min read
@@ -67,17 +67,17 @@ export function StoryCard({
             <span>{story.mood}</span>
           </div>
 
-          <h4 className="mt-2 text-base font-bold leading-snug text-[#1E1B18]">
+          <h4 className="mt-2 text-base font-bold leading-snug text-[var(--pl-fg)]">
             <button
               type="button"
               onClick={() => onPreview(story)}
-              className="text-left hover:text-[#2B5B4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="text-left hover:text-[var(--pl-accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               {story.title}
             </button>
           </h4>
 
-          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#575049]">
+          <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[var(--pl-muted)]">
             {story.description}
           </p>
         </div>

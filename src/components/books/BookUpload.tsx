@@ -178,7 +178,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
           id="book-file-input"
         />
 
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E8F2EE] text-[#2B5B4E]">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--pl-accent-soft)] text-[var(--pl-accent)]">
           {isProcessing ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
           ) : (
@@ -186,13 +186,13 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
           )}
         </span>
 
-        <p className="mt-3 text-sm font-medium text-[#1E1B18]">
+        <p className="mt-3 text-sm font-medium text-[var(--pl-fg)]">
           {isProcessing
             ? progress?.message || "Processing book..."
             : "Drag and drop your PDF or TXT book here"}
         </p>
 
-        <p className="mt-1 text-xs text-[#575049]">
+        <p className="mt-1 text-xs text-[var(--pl-muted)]">
           Supports text-based PDF (up to 20 MB) and UTF-8 TXT (up to 2 MB) ·
           Processed locally in your browser
         </p>
@@ -201,7 +201,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
           <div className="mt-4 w-full max-w-xs">
             <div className="h-2 w-full overflow-hidden rounded-full bg-[#E6E0D4]">
               <div
-                className="h-full bg-[#2B5B4E] transition-all"
+                className="h-full bg-[var(--pl-accent)] transition-all"
                 style={{
                   width: `${Math.min(
                     100,
@@ -210,7 +210,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
                 }}
               />
             </div>
-            <p className="mt-1.5 text-xs text-[#575049]">
+            <p className="mt-1.5 text-xs text-[var(--pl-muted)]">
               Page {progress.currentPage} of {progress.totalPages}
             </p>
           </div>
@@ -220,7 +220,7 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
               type="button"
               disabled={isProcessing}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2B5B4E] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#21473D] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg bg-[var(--pl-accent)] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[var(--pl-accent-hover)] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               <FileText className="h-4 w-4" aria-hidden="true" />
               <span>Browse files</span>
@@ -230,8 +230,8 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
       </div>
 
       {selectedFileInfo && !errorMessage && !importedBook && (
-        <div className="mt-3 flex items-center justify-between rounded-lg border border-[#E6E0D4] bg-[#FAF8F4] px-3.5 py-2 text-xs text-[#575049]">
-          <span className="truncate font-medium text-[#1E1B18]">
+        <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--pl-border)] bg-[var(--pl-bg)] px-3.5 py-2 text-xs text-[var(--pl-muted)]">
+          <span className="truncate font-medium text-[var(--pl-fg)]">
             {selectedFileInfo.name}
           </span>
           <span className="ml-3 shrink-0">
@@ -266,18 +266,18 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
       {importedBook && (
         <div
           role="status"
-          className="mt-4 flex flex-col gap-3 rounded-xl border border-[#B7DFCC] bg-[#EEF7F2] p-3.5 sm:flex-row sm:items-center sm:justify-between"
+          className="mt-4 flex flex-col gap-3 rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-accent-soft)] p-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2.5">
             <CheckCircle2
-              className="mt-0.5 h-5 w-5 shrink-0 text-[#2B5B4E]"
+              className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pl-accent)]"
               aria-hidden="true"
             />
             <div className="text-sm">
-              <p className="font-semibold text-[#1E1B18]">
+              <p className="font-semibold text-[var(--pl-fg)]">
                 {importedBook.title} is ready to read
               </p>
-              <p className="text-xs text-[#575049]">
+              <p className="text-xs text-[var(--pl-muted)]">
                 {importedBook.totalPages}{" "}
                 {importedBook.format === "pdf" ? "pages" : "sections"} ·{" "}
                 {formatFileSize(importedBook.fileSize)}
@@ -289,14 +289,14 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
             <button
               type="button"
               onClick={() => onOpenBook(importedBook)}
-              className="rounded-lg bg-[#2B5B4E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#21473D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="rounded-lg bg-[var(--pl-accent)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--pl-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
             >
               Open in Reader
             </button>
             <button
               type="button"
               onClick={handleResetUpload}
-              className="rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-medium text-[#575049] hover:bg-[#F3EFE6] cursor-pointer"
+              className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               Done
             </button>

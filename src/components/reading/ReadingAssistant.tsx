@@ -228,11 +228,11 @@ export function ReadingAssistant({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="passage-input"
-                  className="block text-sm font-semibold text-[#1E1B18]"
+                  className="block text-sm font-semibold text-[var(--pl-fg)]"
                 >
                   Paste a passage from your book
                 </label>
-                <span className="text-xs text-[#575049]">
+                <span className="text-xs text-[var(--pl-muted)]">
                   {passage.length.toLocaleString()} /{" "}
                   {MAX_PASSAGE_LENGTH.toLocaleString()}
                 </span>
@@ -254,14 +254,14 @@ export function ReadingAssistant({
                 aria-describedby={
                   fieldErrors.passage ? "passage-error" : "passage-hint"
                 }
-                className="mt-2 w-full rounded-xl border border-[#D8D0C1] bg-[#FAF8F4] px-3.5 py-3 text-base leading-relaxed text-[#1E1B18] placeholder:text-[#7A7167] focus:border-[#2B5B4E] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
+                className="mt-2 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-3 text-base leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
               />
               {fieldErrors.passage ? (
                 <p id="passage-error" className="mt-1.5 text-xs font-medium text-[#B42318]">
                   {fieldErrors.passage}
                 </p>
               ) : (
-                <p id="passage-hint" className="mt-1.5 text-xs text-[#575049]">
+                <p id="passage-hint" className="mt-1.5 text-xs text-[var(--pl-muted)]">
                   Day 1 answers are grounded strictly in the passage you provide.
                 </p>
               )}
@@ -271,11 +271,11 @@ export function ReadingAssistant({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="question-input"
-                  className="block text-sm font-semibold text-[#1E1B18]"
+                  className="block text-sm font-semibold text-[var(--pl-fg)]"
                 >
                   What would you like to understand?
                 </label>
-                <span className="text-xs text-[#575049]">
+                <span className="text-xs text-[var(--pl-muted)]">
                   {question.length.toLocaleString()} /{" "}
                   {MAX_QUESTION_LENGTH.toLocaleString()}
                 </span>
@@ -297,7 +297,7 @@ export function ReadingAssistant({
                 aria-describedby={
                   fieldErrors.question ? "question-error" : undefined
                 }
-                className="mt-2 w-full rounded-xl border border-[#D8D0C1] bg-[#FAF8F4] px-3.5 py-2.5 text-base leading-relaxed text-[#1E1B18] placeholder:text-[#7A7167] focus:border-[#2B5B4E] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
+                className="mt-2 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-2.5 text-base leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2B5B4E]/30"
               />
               {fieldErrors.question && (
                 <p id="question-error" className="mt-1.5 text-xs font-medium text-[#B42318]">
@@ -323,7 +323,7 @@ export function ReadingAssistant({
                       setQuestion(suggestion);
                       setFieldErrors((prev) => ({ ...prev, question: "" }));
                     }}
-                    className="rounded-full border border-[#E6E0D4] bg-[#FAF8F4] px-3 py-1 text-xs text-[#575049] transition-colors hover:border-[#2B5B4E] hover:text-[#1E1B18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+                    className="rounded-full border border-[var(--pl-border)] bg-[var(--pl-bg)] px-3 py-1 text-xs text-[var(--pl-muted)] transition-colors hover:border-[var(--pl-accent)] hover:text-[var(--pl-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
                   >
                     {suggestion}
                   </button>
@@ -332,10 +332,10 @@ export function ReadingAssistant({
             </div>
 
             <fieldset>
-              <legend className="text-sm font-semibold text-[#1E1B18]">
+              <legend className="text-sm font-semibold text-[var(--pl-fg)]">
                 Explanation language
               </legend>
-              <div className="mt-2 inline-flex rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] p-1">
+              <div className="mt-2 inline-flex rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] p-1">
                 {ALLOWED_LANGUAGES.map((lang) => {
                   const isSelected = language === lang;
                   return (
@@ -343,8 +343,8 @@ export function ReadingAssistant({
                       key={lang}
                       className={`cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
                         isSelected
-                          ? "bg-[#2B5B4E] text-white"
-                          : "text-[#575049] hover:text-[#1E1B18]"
+                          ? "bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
+                          : "text-[var(--pl-muted)] hover:text-[var(--pl-fg)]"
                       }`}
                     >
                       <input
@@ -366,7 +366,7 @@ export function ReadingAssistant({
               <button
                 type="submit"
                 disabled={isLoading}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2B5B4E] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#21473D] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--pl-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[var(--pl-accent-hover)] disabled:cursor-not-allowed disabled:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -385,7 +385,7 @@ export function ReadingAssistant({
                 type="button"
                 onClick={handleClear}
                 disabled={isLoading}
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-medium text-[#575049] transition-colors hover:bg-[#F3EFE6] hover:text-[#1E1B18] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-4 py-2.5 text-sm font-medium text-[var(--pl-muted)] transition-colors hover:bg-[var(--pl-surface-muted)] hover:text-[var(--pl-fg)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 <span>Clear</span>
@@ -394,15 +394,15 @@ export function ReadingAssistant({
           </form>
 
           <div
-            className="flex flex-col rounded-xl border border-[#E6E0D4] bg-[#FAF8F4] p-5 lg:col-span-5"
+            className="flex flex-col rounded-xl border border-[var(--pl-border)] bg-[var(--pl-bg)] p-5 lg:col-span-5"
             aria-live="polite"
           >
-            <div className="flex items-center justify-between gap-2 border-b border-[#E6E0D4] pb-3">
-              <h3 className="text-sm font-semibold text-[#1E1B18]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--pl-border)] pb-3">
+              <h3 className="text-sm font-semibold text-[var(--pl-fg)]">
                 Companion Explanation
               </h3>
               {result && (
-                <span className="rounded-full bg-[#E8F2EE] px-2.5 py-0.5 text-xs font-medium text-[#2B5B4E]">
+                <span className="rounded-full bg-[var(--pl-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--pl-accent)]">
                   {result.language} · {result.model}
                 </span>
               )}
@@ -411,13 +411,13 @@ export function ReadingAssistant({
             {isLoading && (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
                 <Loader2
-                  className="h-6 w-6 animate-spin text-[#2B5B4E]"
+                  className="h-6 w-6 animate-spin text-[var(--pl-accent)]"
                   aria-hidden="true"
                 />
-                <p className="mt-3 text-sm font-medium text-[#1E1B18]">
+                <p className="mt-3 text-sm font-medium text-[var(--pl-fg)]">
                   Reading your passage with Sarvam 105B...
                 </p>
-                <p className="mt-1 text-xs text-[#575049]">
+                <p className="mt-1 text-xs text-[var(--pl-muted)]">
                   Preparing a clear explanation in {language}.
                 </p>
               </div>
@@ -441,7 +441,7 @@ export function ReadingAssistant({
                     <button
                       type="button"
                       onClick={() => void submitQuestion()}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#F2B8B5] bg-white px-3 py-1.5 text-xs font-semibold text-[#912018] transition-colors hover:bg-[#FEE4E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B42318] cursor-pointer"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#F2B8B5] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[#912018] transition-colors hover:bg-[#FEE4E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B42318] cursor-pointer"
                     >
                       Retry
                     </button>
@@ -452,7 +452,7 @@ export function ReadingAssistant({
 
             {!isLoading && !errorMessage && result && (
               <div className="mt-4 flex-1 space-y-4">
-                <div className="whitespace-pre-wrap text-base leading-relaxed text-[#1E1B18]">
+                <div className="whitespace-pre-wrap text-base leading-relaxed text-[var(--pl-fg)]">
                   {result.answer}
                 </div>
                 <div className="space-y-2.5">
@@ -476,9 +476,9 @@ export function ReadingAssistant({
                         pace,
                       });
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-1.5 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
                   >
-                    <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+                    <Volume2 className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
                     <span>Listen to Answer</span>
                   </button>
                   {audioState.status !== "idle" && (
@@ -497,7 +497,7 @@ export function ReadingAssistant({
                     />
                   )}
                 </div>
-                <p className="border-t border-[#E6E0D4] pt-3 text-xs text-[#575049]">
+                <p className="border-t border-[var(--pl-border)] pt-3 text-xs text-[var(--pl-muted)]">
                   You can ask another question above using the same passage, or
                   clear to start fresh.
                 </p>
@@ -510,10 +510,10 @@ export function ReadingAssistant({
                   className="h-8 w-8 text-[#8C8275]"
                   aria-hidden="true"
                 />
-                <p className="mt-3 text-sm font-medium text-[#1E1B18]">
+                <p className="mt-3 text-sm font-medium text-[var(--pl-fg)]">
                   Your explanation will appear here
                 </p>
-                <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#575049]">
+                <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--pl-muted)]">
                   Paste a passage, ask a question, choose English or Telugu, and
                   select &ldquo;Explain with Sarvam AI&rdquo;.
                 </p>

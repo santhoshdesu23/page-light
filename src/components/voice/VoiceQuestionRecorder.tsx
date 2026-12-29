@@ -358,9 +358,9 @@ export function VoiceQuestionRecorder({
   );
 
   return (
-    <div className="rounded-xl border border-[#E6E0D4] bg-white p-3 text-xs">
+    <div className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-[#1E1B18]">
+        <span className="font-semibold text-[var(--pl-fg)]">
           Ask PageLight using your voice
         </span>
 
@@ -373,7 +373,7 @@ export function VoiceQuestionRecorder({
             value={language}
             disabled={isBusy}
             onChange={(e) => setLanguage(e.target.value as SaarasLanguageOption)}
-            className="rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] px-2 py-1 text-[11px] font-medium text-[#1E1B18]"
+            className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-2 py-1 text-[11px] font-medium text-[var(--pl-fg)]"
           >
             <option value="auto">Auto Detect</option>
             <option value="en-IN">English (en-IN)</option>
@@ -384,7 +384,7 @@ export function VoiceQuestionRecorder({
             <button
               type="button"
               onClick={() => void startRecording()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#2B5B4E] bg-[#E8F2EE] px-3 py-1.5 font-semibold text-[#2B5B4E] hover:bg-[#D7EBE3] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] px-3 py-1.5 font-semibold text-[var(--pl-accent)] hover:bg-[#D7EBE3] cursor-pointer"
             >
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Ask with Voice</span>
@@ -396,7 +396,7 @@ export function VoiceQuestionRecorder({
       {phase === "requesting_permission" && (
         <div
           role="status"
-          className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#FAF8F4] px-3 py-2 font-medium text-[#2B5B4E]"
+          className="mt-2.5 flex items-center gap-2 rounded-lg bg-[var(--pl-bg)] px-3 py-2 font-medium text-[var(--pl-accent)]"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           <span>Requesting microphone access...</span>
@@ -431,7 +431,7 @@ export function VoiceQuestionRecorder({
             <button
               type="button"
               onClick={cancelRecording}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1 font-medium text-[#575049] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1 font-medium text-[var(--pl-muted)] cursor-pointer"
             >
               <X className="h-3 w-3" aria-hidden="true" />
               <span>Cancel</span>
@@ -445,7 +445,7 @@ export function VoiceQuestionRecorder({
         phase === "transcribing") && (
         <div
           role="status"
-          className="mt-2.5 flex items-center gap-2 rounded-lg bg-[#FAF8F4] px-3 py-2 font-medium text-[#2B5B4E]"
+          className="mt-2.5 flex items-center gap-2 rounded-lg bg-[var(--pl-bg)] px-3 py-2 font-medium text-[var(--pl-accent)]"
         >
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           <span>
@@ -457,8 +457,8 @@ export function VoiceQuestionRecorder({
       )}
 
       {phase === "transcript_ready" && (
-        <div className="mt-2.5 space-y-2 rounded-lg border border-[#B7DFCC] bg-[#EEF7F2] p-2.5">
-          <div className="flex items-center justify-between text-[11px] text-[#2B5B4E]">
+        <div className="mt-2.5 space-y-2 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-accent-soft)] p-2.5">
+          <div className="flex items-center justify-between text-[11px] text-[var(--pl-accent)]">
             <span className="font-semibold">Review &amp; edit transcript</span>
             {detectedLang && <span>Detected: {detectedLang}</span>}
           </div>
@@ -467,14 +467,14 @@ export function VoiceQuestionRecorder({
             rows={2}
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            className="w-full rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1.5 text-xs text-[#1E1B18]"
+            className="w-full rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 text-xs text-[var(--pl-fg)]"
           />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleConfirmTranscript}
               disabled={!transcript.trim()}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#2B5B4E] px-3 py-1.5 font-semibold text-white hover:bg-[#21473D] disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--pl-accent-hover)] disabled:opacity-50 cursor-pointer"
             >
               <Check className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Use this question</span>
@@ -482,7 +482,7 @@ export function VoiceQuestionRecorder({
             <button
               type="button"
               onClick={() => void startRecording()}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1.5 font-medium text-[#1E1B18] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 font-medium text-[var(--pl-fg)] cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>Re-record</span>
@@ -493,7 +493,7 @@ export function VoiceQuestionRecorder({
                 setPhase("idle");
                 setTranscript("");
               }}
-              className="rounded-lg px-2.5 py-1.5 font-medium text-[#575049] cursor-pointer"
+              className="rounded-lg px-2.5 py-1.5 font-medium text-[var(--pl-muted)] cursor-pointer"
             >
               Cancel
             </button>

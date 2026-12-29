@@ -49,18 +49,18 @@ export function AudioNarrationBar({
   return (
     <div
       aria-label="Audio narration controls"
-      className="rounded-xl border border-[#E6E0D4] bg-[#FAF8F4] p-3.5 text-xs text-[#1E1B18]"
+      className="rounded-xl border border-[var(--pl-border)] bg-[var(--pl-bg)] p-3.5 text-xs text-[var(--pl-fg)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-[#2B5B4E]" aria-hidden="true" />
+          <Volume2 className="h-4 w-4 text-[var(--pl-accent)]" aria-hidden="true" />
           <span className="font-semibold">
             {state.activeLabel
               ? `Narrating: ${state.activeLabel}`
               : "Audio Narration (Bulbul v4 Flash)"}
           </span>
           {state.totalChunks > 1 && state.status !== "idle" && (
-            <span className="rounded-full bg-[#E8F2EE] px-2 py-0.5 text-[11px] font-medium text-[#2B5B4E]">
+            <span className="rounded-full bg-[var(--pl-accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--pl-accent)]">
               Part {state.currentChunkIndex + 1} of {state.totalChunks}
             </span>
           )}
@@ -81,7 +81,7 @@ export function AudioNarrationBar({
                 onSpeakerChange(firstSpeaker.id);
               }
             }}
-            className="rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E1B18]"
+            className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--pl-fg)]"
           >
             <option value="en-IN">English (en-IN)</option>
             <option value="te-IN">Telugu (te-IN)</option>
@@ -94,7 +94,7 @@ export function AudioNarrationBar({
             id="tts-speaker-select"
             value={speakerId}
             onChange={(e) => onSpeakerChange(e.target.value)}
-            className="rounded-lg border border-[#D8D0C1] bg-white px-2.5 py-1.5 text-xs font-medium text-[#1E1B18]"
+            className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--pl-fg)]"
           >
             {speakers.map((s) => (
               <option key={s.id} value={s.id}>
@@ -110,7 +110,7 @@ export function AudioNarrationBar({
             id="tts-pace-select"
             value={pace}
             onChange={(e) => onPaceChange(Number(e.target.value))}
-            className="rounded-lg border border-[#D8D0C1] bg-white px-2 py-1.5 text-xs font-medium text-[#1E1B18]"
+            className="rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-2 py-1.5 text-xs font-medium text-[var(--pl-fg)]"
           >
             <option value={0.85}>0.85x</option>
             <option value={1}>1.0x</option>
@@ -120,10 +120,10 @@ export function AudioNarrationBar({
       </div>
 
       {state.status !== "idle" && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6E0D4] pt-2.5">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--pl-border)] pt-2.5">
           <div className="flex flex-wrap items-center gap-2">
             {state.status === "loading" && (
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#2B5B4E]">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--pl-accent)]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 <span>Generating audio...</span>
               </span>
@@ -133,7 +133,7 @@ export function AudioNarrationBar({
               <button
                 type="button"
                 onClick={onPause}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2B5B4E] px-3 py-1.5 font-semibold text-white hover:bg-[#21473D] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--pl-accent-hover)] cursor-pointer"
               >
                 <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Pause</span>
@@ -144,7 +144,7 @@ export function AudioNarrationBar({
               <button
                 type="button"
                 onClick={onResume}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2B5B4E] px-3 py-1.5 font-semibold text-white hover:bg-[#21473D] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3 py-1.5 font-semibold text-white hover:bg-[var(--pl-accent-hover)] cursor-pointer"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{state.needsManualPlay ? "Tap to Play" : "Resume"}</span>
@@ -154,7 +154,7 @@ export function AudioNarrationBar({
             <button
               type="button"
               onClick={onStop}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-1.5 font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               <Square className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Stop</span>
@@ -163,7 +163,7 @@ export function AudioNarrationBar({
             <button
               type="button"
               onClick={onReplay}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-1.5 font-medium text-[#575049] hover:bg-[#F3EFE6] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-1.5 font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Replay</span>
@@ -174,7 +174,7 @@ export function AudioNarrationBar({
             <div className="w-36">
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E6E0D4]">
                 <div
-                  className="h-full bg-[#2B5B4E] transition-all"
+                  className="h-full bg-[var(--pl-accent)] transition-all"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
