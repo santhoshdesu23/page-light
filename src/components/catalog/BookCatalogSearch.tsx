@@ -17,6 +17,7 @@ import { LanguageSelector } from "@/components/i18n/LanguageSelector";
 import { createInitialProgress } from "@/lib/books/progress";
 import { saveBook } from "@/lib/books/storage";
 import type { BookDocument, BookPage } from "@/lib/books/types";
+import { sanitizeCoverUrl } from "@/lib/catalog/normalization";
 import type {
   BookSearchResult,
   CatalogAvailability,
@@ -81,6 +82,7 @@ export function BookCatalogSearch({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
+  const [failedCovers, setFailedCovers] = useState<Record<string, true>>({});
 
   function toggleSource(src: CatalogSource) {
     setSelectedSources((prev) =>
@@ -467,18 +469,39 @@ export function BookCatalogSearch({
                 >
                   <div className="space-y-2">
                     <div className="flex gap-3">
-                      {item.coverUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.coverUrl}
-                          alt={`Cover for ${item.title}`}
-                          className="h-20 w-14 shrink-0 rounded-md border border-[var(--pl-border)] object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-20 w-14 shrink-0 items-center justify-center rounded-md border border-[var(--pl-border)] bg-[var(--pl-surface)] text-[var(--pl-muted)]">
-                          <BookOpen className="h-5 w-5" aria-hidden="true" />
-                        </div>
-                      )}
+                      {(() => {
+                        const safeCover = !failedCovers[item.id]
+                          ? sanitizeCoverUrl(
+                              item.coverUrl,
+                              item.source === "gutenberg"
+                                ? "https://www.gutenberg.org"
+                                : "https://covers.openlibrary.org"
+                            )
+                          : undefined;
+                        if (safeCover) {
+                          return (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={safeCover}
+                              alt={`Cover for ${item.title}`}
+                              onError={() =>
+                                setFailedCovers((prev) =>
+                                  prev[item.id] ? prev : { ...prev, [item.id]: true }
+                                )
+                              }
+                              className="h-20 w-14 shrink-0 rounded-md border border-[var(--pl-border)] bg-[var(--pl-surface-muted)] object-cover"
+                            />
+                          );
+                        }
+                        return (
+                          <div
+                            aria-label={`Fallback cover for ${item.title}`}
+                            className="flex h-20 w-14 shrink-0 flex-col items-center justify-center rounded-md border border-[var(--pl-border)] bg-[var(--pl-surface-muted)] text-[var(--pl-muted)]"
+                          >
+                            <BookOpen className="h-5 w-5" aria-hidden="true" />
+                          </div>
+                        );
+                      })()}
                       <div className="min-w-0 flex-1 space-y-1">
                         <span className="inline-block rounded bg-[var(--pl-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pl-accent)]">
                           {item.sourceLabel}

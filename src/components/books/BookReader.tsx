@@ -605,8 +605,8 @@ export function BookReader({
       aria-labelledby="reader-book-title"
       className="mx-auto w-full max-w-5xl px-4 pb-10 sm:px-6"
     >
-      <div className="rounded-2xl border border-[#E6E0D4] bg-white p-4 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E0D4] pb-4">
+      <div className="rounded-2xl border border-[var(--pl-border)] bg-[var(--pl-surface)] p-4 shadow-xs sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--pl-border)] pb-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -614,7 +614,7 @@ export function BookReader({
                 stopAudio();
                 onClose();
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               <span>Back to My Books</span>
@@ -623,11 +623,11 @@ export function BookReader({
             <div className="min-w-0">
               <h2
                 id="reader-book-title"
-                className="truncate text-base font-bold text-[#1E1B18] sm:text-lg"
+                className="truncate text-base font-bold text-[var(--pl-fg)] sm:text-lg"
               >
                 {book.title}
               </h2>
-              <p className="text-xs text-[#575049]">
+              <p className="text-xs text-[var(--pl-muted)]">
                 {unitLabel} {currentPage} of {book.totalPages} ·{" "}
                 {book.readingProgress.percentage}% read
               </p>
@@ -642,8 +642,8 @@ export function BookReader({
                 aria-pressed={isMarkedAsRead}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   isMarkedAsRead
-                    ? "border-[#2B5B4E] bg-[#E8F2EE] text-[#2B5B4E]"
-                    : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+                    ? "border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)]"
+                    : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
@@ -655,14 +655,14 @@ export function BookReader({
               type="button"
               onClick={handleBookmarkButton}
               aria-pressed={isBookmarked}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer ${
                 isBookmarked
-                  ? "border-[#2B5B4E] bg-[#E8F2EE] text-[#2B5B4E]"
-                  : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+                  ? "border-[var(--pl-accent)] bg-[var(--pl-accent-soft)] text-[var(--pl-accent)]"
+                  : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
               }`}
             >
               <Bookmark
-                className={`h-4 w-4 ${isBookmarked ? "fill-[#2B5B4E]" : ""}`}
+                className={`h-4 w-4 ${isBookmarked ? "fill-[var(--pl-accent)]" : ""}`}
                 aria-hidden="true"
               />
               <span>{isBookmarked ? "Bookmarked" : "Bookmark"}</span>
@@ -672,7 +672,7 @@ export function BookReader({
               type="button"
               onClick={() => setShowBookmarks((prev) => !prev)}
               aria-expanded={showBookmarks}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
             >
               <span>Bookmarks ({book.bookmarks.length})</span>
             </button>
@@ -681,7 +681,7 @@ export function BookReader({
               type="button"
               onClick={() => setShowSettings((prev) => !prev)}
               aria-expanded={showSettings}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
             >
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
               <span>Reading Settings</span>
@@ -694,8 +694,8 @@ export function BookReader({
                 aria-expanded={showCompanion}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   showCompanion
-                    ? "border-[#2B5B4E] bg-[#2B5B4E] text-white"
-                    : "border-[#D8D0C1] bg-white text-[#1E1B18] hover:bg-[#F3EFE6]"
+                    ? "border-[var(--pl-accent)] bg-[var(--pl-accent)] text-[var(--pl-accent-fg)]"
+                    : "border-[var(--pl-border-strong)] bg-[var(--pl-surface)] text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)]"
                 }`}
               >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -708,7 +708,7 @@ export function BookReader({
         {bookmarkFeedback && (
           <p
             role="status"
-            className="mt-3 rounded-lg bg-[#EEF7F2] px-3 py-2 text-xs font-medium text-[#2B5B4E]"
+            className="mt-3 rounded-lg bg-[var(--pl-accent-soft)] px-3 py-2 text-xs font-medium text-[var(--pl-accent)]"
           >
             {bookmarkFeedback}
           </p>
@@ -738,8 +738,8 @@ export function BookReader({
           </div>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6E0D4] bg-[#FAF8F4] px-4 py-2.5">
-          <p className="text-xs text-[#575049]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--pl-border)] bg-[var(--pl-bg)] px-4 py-2.5">
+          <p className="text-xs text-[var(--pl-muted)]">
             {selectedPassage
               ? `Selected ${selectedPassage.length.toLocaleString()} characters from this ${unitLabel.toLowerCase()}.`
               : "Highlight any difficult paragraph below to ask PageLight AI."}
@@ -799,15 +799,15 @@ export function BookReader({
                   onClick={() =>
                     handleNarrate(selectedPassage, "Selected passage")
                   }
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
                 >
-                  <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+                  <Volume2 className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
                   <span>Listen to Selection</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedPassage("")}
-                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#575049] hover:bg-[#EFEAE0] cursor-pointer"
+                  className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--pl-muted)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
                 >
                   Clear selection
                 </button>
@@ -838,15 +838,15 @@ export function BookReader({
                   `${unitLabel} ${currentPage}`
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-3 py-2 text-xs font-semibold text-[#1E1B18] hover:bg-[#F3EFE6] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-3 py-2 text-xs font-semibold text-[var(--pl-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
-              <Volume2 className="h-3.5 w-3.5 text-[#2B5B4E]" aria-hidden="true" />
+              <Volume2 className="h-3.5 w-3.5 text-[var(--pl-accent)]" aria-hidden="true" />
               <span>{dict.voice.listenToPage}</span>
             </button>
             <button
               type="button"
               onClick={handleAskClick}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2B5B4E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#21473D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--pl-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--pl-accent-fg)] transition-colors hover:bg-[var(--pl-accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{dict.reader.askAiAboutSelection}</span>
@@ -983,7 +983,7 @@ export function BookReader({
         {selectionNotice && (
           <p
             role="alert"
-            className="mt-2 rounded-lg border border-[#F2B8B5] bg-[#FEF3F2] px-3 py-2 text-xs font-medium text-[#912018]"
+            className="mt-2 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] px-3 py-2 text-xs font-medium text-[var(--pl-danger-fg)]"
           >
             {selectionNotice}
           </p>
@@ -1017,7 +1017,7 @@ export function BookReader({
           onTouchEnd={captureSelectionFromReader}
           tabIndex={0}
           aria-label={`${book.title} ${unitLabel} ${currentPage} content`}
-          className={`mt-4 rounded-xl border ${themeStyle.border} ${themeStyle.container} px-5 py-7 sm:px-10 sm:py-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E]`}
+          className={`mt-4 rounded-xl border ${themeStyle.border} ${themeStyle.container} px-5 py-7 sm:px-10 sm:py-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)]`}
         >
           {bilingualActive ? (
             <BilingualReaderView
@@ -1073,19 +1073,19 @@ export function BookReader({
 
         <nav
           aria-label="Book page navigation"
-          className="mt-5 flex items-center justify-between gap-3 border-t border-[#E6E0D4] pt-4"
+          className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--pl-border)] pt-4"
         >
           <button
             type="button"
             disabled={currentPage <= 1}
             onClick={() => navigateToPage(currentPage - 1)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             <span>Previous</span>
           </button>
 
-          <span className="text-sm font-medium text-[#575049]">
+          <span className="text-sm font-medium text-[var(--pl-muted)]">
             {unitLabel} {currentPage} of {book.totalPages}
           </span>
 
@@ -1093,7 +1093,7 @@ export function BookReader({
             type="button"
             disabled={currentPage >= book.totalPages}
             onClick={() => navigateToPage(currentPage + 1)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8D0C1] bg-white px-4 py-2.5 text-sm font-semibold text-[#1E1B18] transition-colors hover:bg-[#F3EFE6] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B5B4E] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-border-strong)] bg-[var(--pl-surface)] px-4 py-2.5 text-sm font-semibold text-[var(--pl-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-accent)] cursor-pointer"
           >
             <span>Next</span>
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

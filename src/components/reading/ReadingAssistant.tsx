@@ -445,7 +445,7 @@ export function ReadingAssistant({
               )}
 
               {fieldErrors.passage && (
-                <p id="passage-error" className="text-xs font-medium text-[#B42318]">
+                <p id="passage-error" className="text-xs font-medium text-[var(--pl-danger-fg)]">
                   {fieldErrors.passage}
                 </p>
               )}
@@ -506,7 +506,7 @@ export function ReadingAssistant({
                 className="mt-1.5 w-full rounded-xl border border-[var(--pl-border-strong)] bg-[var(--pl-bg)] px-3.5 py-2 text-sm leading-relaxed text-[var(--pl-fg)] placeholder:text-[var(--pl-muted)] focus:border-[var(--pl-accent)] focus:bg-[var(--pl-surface)] focus:outline-none"
               />
               {fieldErrors.question && (
-                <p id="question-error" className="mt-1.5 text-xs font-medium text-[#B42318]">
+                <p id="question-error" className="mt-1.5 text-xs font-medium text-[var(--pl-danger-fg)]">
                   {fieldErrors.question}
                 </p>
               )}
@@ -613,22 +613,22 @@ export function ReadingAssistant({
             {!isLoading && errorMessage && (
               <div
                 role="alert"
-                className="mt-4 rounded-xl border border-[#F2B8B5] bg-[#FEF3F2] p-4"
+                className="mt-4 rounded-xl border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] p-4"
               >
                 <div className="flex items-start gap-2.5">
                   <AlertCircle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#B42318]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pl-danger-fg)]"
                     aria-hidden="true"
                   />
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-[#912018]">
+                    <p className="text-sm font-semibold text-[var(--pl-danger-fg)]">
                       Could not complete request
                     </p>
-                    <p className="mt-1 text-sm text-[#7A271A]">{errorMessage}</p>
+                    <p className="mt-1 text-sm text-[var(--pl-danger-fg)]">{errorMessage}</p>
                     <button
                       type="button"
                       onClick={() => void submitQuestion()}
-                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#F2B8B5] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[#912018] transition-colors hover:bg-[#FEE4E2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B42318] cursor-pointer"
+                      className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--pl-danger-fg)] transition-colors hover:bg-[var(--pl-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-danger-fg)] cursor-pointer"
                     >
                       Retry
                     </button>
@@ -772,7 +772,7 @@ export function ReadingAssistant({
             {!isLoading && !errorMessage && !result && (
               <div className="flex flex-1 flex-col items-center justify-center py-12 text-center">
                 <BookText
-                  className="h-8 w-8 text-[#8C8275]"
+                  className="h-8 w-8 text-[var(--pl-muted)]"
                   aria-hidden="true"
                 />
                 <p className="mt-3 text-sm font-medium text-[var(--pl-fg)]">

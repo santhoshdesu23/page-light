@@ -64,7 +64,7 @@ export function BookmarkList({
                   type="button"
                   onClick={() => onRemoveBookmark(bookmark.id)}
                   aria-label={`Remove bookmark for ${unitLabel} ${bookmark.pageNumber}`}
-                  className="rounded p-1 text-[var(--pl-muted)] hover:bg-[#FEE4E2] hover:text-[#B42318] cursor-pointer"
+                  className="rounded p-1 text-[var(--pl-muted)] hover:bg-[var(--pl-danger-bg)] hover:text-[var(--pl-danger-fg)] cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

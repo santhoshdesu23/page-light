@@ -1,7 +1,9 @@
+import { resolveProviderLinkUrl, sanitizeCoverUrl } from "../normalization";
 import { COPYRIGHT_CHECK_WARNING, PAGELIGHT_USER_AGENT } from "../rights";
 import type { BookSearchResult, CatalogSearchFilters } from "../types";
 
-const GUTENBERG_OPDS_ENDPOINT = "https://www.gutenberg.org/ebooks/search.opds/";
+const GUTENBERG_BASE_URL = "https://www.gutenberg.org";
+const GUTENBERG_OPDS_ENDPOINT = `${GUTENBERG_BASE_URL}/ebooks/search.opds/`;
 
 function decodeXmlEntities(text: string): string {
   return text
@@ -49,17 +51,19 @@ export function parseGutenbergOpdsXml(xml: string): BookSearchResult[] {
       const rel = relMatch?.[1]?.toLowerCase() ?? "";
 
       if (!href) continue;
-      const absHref = href.startsWith("http")
-        ? href
-        : `https://www.gutenberg.org${href.startsWith("/") ? "" : "/"}${href}`;
 
       if (type.includes("text/plain") && !txtDownloadUrl) {
-        txtDownloadUrl = absHref;
-        formats.push("TXT");
+        const resolvedTxt = resolveProviderLinkUrl(href, GUTENBERG_BASE_URL);
+        if (resolvedTxt) {
+          txtDownloadUrl = resolvedTxt;
+          formats.push("TXT");
+        }
       } else if (type.includes("epub")) {
         formats.push("EPUB");
       } else if (rel.includes("image") || type.startsWith("image/")) {
-        if (!coverUrl) coverUrl = absHref;
+        if (!coverUrl) {
+          coverUrl = sanitizeCoverUrl(href, GUTENBERG_BASE_URL);
+        }
       }
     }
 

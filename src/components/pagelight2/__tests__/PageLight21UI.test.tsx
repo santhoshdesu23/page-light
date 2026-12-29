@@ -190,4 +190,79 @@ describe("PageLight 2.1 UI, Mobile Dropdown, Language Separation, Profile & Mini
     fireEvent.click(screen.getByRole("button", { name: /expand reader/i }));
     expect(onExpand).toHaveBeenCalledTimes(1);
   });
+
+  it("renders local fallback cover when a catalog cover fails to load or is malformed", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              id: "pg:11",
+              source: "gutenberg",
+              sourceLabel: "Project Gutenberg",
+              title: "Alice in Wonderland",
+              authors: ["Lewis Carroll"],
+              coverUrl: "https://www.gutenberg.org/data:image/png;base64,bad",
+              language: "en",
+              subjects: ["Fantasy"],
+              format: "Web",
+              availability: "EXTERNAL_READING",
+              sourceUrl: "https://www.gutenberg.org/ebooks/11",
+              rightsNotice: "Check local copyright laws.",
+              importable: false,
+            },
+            {
+              id: "ol:1",
+              source: "open-library",
+              sourceLabel: "Open Library",
+              title: "Broken Remote Cover Book",
+              authors: ["Author X"],
+              coverUrl: "https://covers.openlibrary.org/b/id/999999999-M.jpg",
+              language: "eng",
+              subjects: [],
+              format: "Web Reader",
+              availability: "OPEN_ACCESS",
+              sourceUrl: "https://openlibrary.org/works/OL1W",
+              rightsNotice: "Open Library.",
+              importable: false,
+            },
+          ],
+          providerStatus: [],
+          page: 1,
+          hasMore: false,
+        }),
+        { status: 200 }
+      )
+    );
+
+    render(
+      <BookCatalogSearch
+        onImportBook={vi.fn()}
+        onOpenBook={vi.fn()}
+        onAddToWishlist={vi.fn()}
+      />
+    );
+
+    fireEvent.change(
+      screen.getByPlaceholderText(/search books, authors, isbn or topics/i),
+      { target: { value: "Alice" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^search$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Alice in Wonderland")).toBeInTheDocument();
+    });
+
+    // Malformed cover URL is immediately replaced with fallback cover
+    expect(
+      screen.getByLabelText("Fallback cover for Alice in Wonderland")
+    ).toBeInTheDocument();
+
+    // Valid HTTPS cover renders <img>, and switches to fallback on error
+    const img = screen.getByAltText("Cover for Broken Remote Cover Book");
+    fireEvent.error(img);
+    expect(
+      screen.getByLabelText("Fallback cover for Broken Remote Cover Book")
+    ).toBeInTheDocument();
+  });
 });

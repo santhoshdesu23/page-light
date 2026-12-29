@@ -1,4 +1,5 @@
 import { resolveLanguageCode } from "@/lib/i18n/languages";
+import { sanitizeCoverUrl } from "../normalization";
 import { PAGELIGHT_USER_AGENT } from "../rights";
 import type {
   BookSearchResult,
@@ -73,8 +74,11 @@ export function normalizeOpenLibraryDoc(doc: OpenLibraryDoc): BookSearchResult {
     title: doc.title?.trim() || "Untitled",
     authors: doc.author_name?.slice(0, 3) ?? ["Unknown author"],
     coverUrl:
-      typeof doc.cover_i === "number"
-        ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`
+      typeof doc.cover_i === "number" && Number.isFinite(doc.cover_i) && doc.cover_i > 0
+        ? sanitizeCoverUrl(
+            `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`,
+            "https://covers.openlibrary.org"
+          )
         : undefined,
     language: doc.language?.[0] ?? "eng",
     publicationYear: doc.first_publish_year,

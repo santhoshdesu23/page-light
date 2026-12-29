@@ -2,6 +2,7 @@
 
 :root,
 [data-theme="paper"] {
+  color-scheme: light;
   --pl-bg: #faf8f4;
   --pl-surface: #ffffff;
   --pl-surface-muted: #f3efe6;
@@ -21,6 +22,7 @@
 }
 
 [data-theme="sepia"] {
+  color-scheme: light;
   --pl-bg: #f4ecd8;
   --pl-surface: #faf4e6;
   --pl-surface-muted: #eadec4;
@@ -40,6 +42,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --pl-bg: #29231d;
   --pl-surface: #332b22;
   --pl-surface-muted: #3d342a;
@@ -59,6 +62,7 @@
 }
 
 [data-theme="high-contrast"] {
+  color-scheme: dark;
   --pl-bg: #000000;
   --pl-surface: #0a0a0a;
   --pl-surface-muted: #18181b;

@@ -412,10 +412,10 @@ export function VoiceQuestionRecorder({
         <div
           role="status"
           aria-live="polite"
-          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F2B8B5] bg-[#FEF3F2] px-3 py-2"
+          className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] px-3 py-2"
         >
-          <div className="flex items-center gap-2 font-semibold text-[#912018]">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#B42318]" aria-hidden="true" />
+          <div className="flex items-center gap-2 font-semibold text-[var(--pl-danger-fg)]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--pl-danger-fg)]" aria-hidden="true" />
             <span>
               {phase === "stopping"
                 ? "Finishing recording..."
@@ -428,7 +428,7 @@ export function VoiceQuestionRecorder({
               type="button"
               disabled={phase === "stopping"}
               onClick={stopRecording}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#B42318] px-2.5 py-1 font-semibold text-white hover:bg-[#912018] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[var(--pl-danger-fg)] px-2.5 py-1 font-semibold text-[var(--pl-danger-bg)] hover:opacity-90 disabled:opacity-60 cursor-pointer"
             >
               <Square className="h-3 w-3" aria-hidden="true" />
               <span>Stop Recording</span>
@@ -509,7 +509,7 @@ export function VoiceQuestionRecorder({
       {phase === "error" && errorMessage && (
         <div
           role="alert"
-          className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[#F2B8B5] bg-[#FEF3F2] p-2.5 text-[#912018]"
+          className="mt-2.5 flex items-start justify-between gap-2 rounded-lg border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] p-2.5 text-[var(--pl-danger-fg)]"
         >
           <div className="flex items-start gap-1.5">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -519,7 +519,7 @@ export function VoiceQuestionRecorder({
             <button
               type="button"
               onClick={() => void startRecording()}
-              className="rounded px-2 py-0.5 font-semibold hover:bg-[#FEE4E2] cursor-pointer"
+              className="rounded px-2 py-0.5 font-semibold hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               Retry
             </button>
@@ -529,7 +529,7 @@ export function VoiceQuestionRecorder({
                 setPhase("idle");
                 setErrorMessage(null);
               }}
-              className="rounded px-2 py-0.5 font-medium hover:bg-[#FEE4E2] cursor-pointer"
+              className="rounded px-2 py-0.5 font-medium hover:bg-[var(--pl-surface-muted)] cursor-pointer"
             >
               Dismiss
             </button>

@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as importPost } from "@/app/api/catalog/import/route";
+import {
+  resolveProviderLinkUrl,
+  sanitizeCoverUrl,
+} from "@/lib/catalog/normalization";
 import { parseGutenbergOpdsXml } from "@/lib/catalog/providers/gutenberg";
 import {
   mapPageLightLangToOpenLibrary,
@@ -123,5 +127,67 @@ describe("Open Book Discovery (Open Library, Gutenberg, Wikisource)", () => {
       })
     );
     expect(res.status).toBe(400);
+  });
+
+  it("sanitizes cover URLs: preserves HTTPS, raster data:image, relative paths, and rejects unsafe or malformed URIs", () => {
+    const base = "https://www.gutenberg.org";
+
+    // Absolute HTTPS URLs
+    expect(
+      sanitizeCoverUrl("https://covers.openlibrary.org/b/id/10527843-M.jpg", base)
+    ).toBe("https://covers.openlibrary.org/b/id/10527843-M.jpg");
+
+    // Valid raster data:image URIs must NOT have Gutenberg host prepended
+    const validPngData = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB";
+    expect(sanitizeCoverUrl(validPngData, base)).toBe(validPngData);
+    expect(
+      sanitizeCoverUrl("data:image/jpeg;base64,/9j/4AAQSkZJRg==", base)
+    ).toBe("data:image/jpeg;base64,/9j/4AAQSkZJRg==");
+
+    // Relative provider URLs resolve against provider base
+    expect(sanitizeCoverUrl("/cache/epub/11/pg11.cover.medium.jpg", base)).toBe(
+      "https://www.gutenberg.org/cache/epub/11/pg11.cover.medium.jpg"
+    );
+
+    // Malformed concatenated Gutenberg + data URI is rejected
+    expect(
+      sanitizeCoverUrl(
+        "https://www.gutenberg.org/data:image/png;base64,iVBORw0KGgo=",
+        base
+      )
+    ).toBeUndefined();
+
+    // Unsafe schemes & remote SVG/HTML are rejected
+    expect(sanitizeCoverUrl("javascript:alert(1)", base)).toBeUndefined();
+    expect(sanitizeCoverUrl("http://www.gutenberg.org/cover.jpg", base)).toBeUndefined();
+    expect(sanitizeCoverUrl("data:image/svg+xml;base64,PHN2Zz4=", base)).toBeUndefined();
+    expect(sanitizeCoverUrl("data:text/html,<script>alert(1)</script>", base)).toBeUndefined();
+    expect(sanitizeCoverUrl("https://www.gutenberg.org/cover.svg", base)).toBeUndefined();
+    expect(sanitizeCoverUrl("https://www.gutenberg.org/cover.html", base)).toBeUndefined();
+
+    // resolveProviderLinkUrl rejects javascript: and data:
+    expect(resolveProviderLinkUrl("javascript:void(0)", base)).toBeUndefined();
+    expect(resolveProviderLinkUrl("/ebooks/11.txt.utf-8", base)).toBe(
+      "https://www.gutenberg.org/ebooks/11.txt.utf-8"
+    );
+  });
+
+  it("preserves data:image cover URIs in Gutenberg OPDS XML without prepending gutenberg.org", () => {
+    const opdsWithDataCover = `<?xml version="1.0" encoding="utf-8"?>
+      <feed>
+        <entry>
+          <id>https://www.gutenberg.org/ebooks/11</id>
+          <title>Alice's Adventures in Wonderland</title>
+          <author><name>Lewis Carroll</name></author>
+          <link rel="http://opds-spec.org/image" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB" />
+        </entry>
+      </feed>`;
+
+    const parsed = parseGutenbergOpdsXml(opdsWithDataCover);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].coverUrl).toBe(
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"
+    );
+    expect(parsed[0].coverUrl).not.toContain("https://www.gutenberg.org/data:");
   });
 });

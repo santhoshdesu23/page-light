@@ -531,9 +531,9 @@ export function BookCompanionPanel({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl border border-[#F2B8B5] bg-[#FEF3F2] p-3 text-xs text-[#7A271A]"
+          className="mt-3 flex items-start gap-2 rounded-xl border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] p-3 text-xs text-[var(--pl-danger-fg)]"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pl-danger-fg)]" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -614,7 +614,7 @@ export function BookCompanionPanel({
                       conversations: [],
                     })
                   }
-                  className="text-xs font-medium text-[var(--pl-muted)] hover:text-[#B42318] cursor-pointer"
+                  className="text-xs font-medium text-[var(--pl-muted)] hover:text-[var(--pl-danger-fg)] cursor-pointer"
                 >
                   Clear history
                 </button>
@@ -899,7 +899,7 @@ export function BookCompanionPanel({
                           ),
                         })
                       }
-                      className="rounded p-1 text-[var(--pl-muted)] hover:bg-[#FEE4E2] hover:text-[#B42318] cursor-pointer"
+                      className="rounded p-1 text-[var(--pl-muted)] hover:bg-[var(--pl-danger-bg)] hover:text-[var(--pl-danger-fg)] cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

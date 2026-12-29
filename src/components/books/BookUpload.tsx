@@ -244,20 +244,20 @@ export function BookUpload({ onBookImported, onOpenBook }: BookUploadProps) {
       {errorMessage && (
         <div
           role="alert"
-          className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#F2B8B5] bg-[#FEF3F2] p-3.5"
+          className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--pl-danger-border)] bg-[var(--pl-danger-bg)] p-3.5"
         >
           <AlertCircle
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--pl-danger-fg)]"
             aria-hidden="true"
           />
-          <div className="flex-1 text-sm text-[#7A271A]">
-            <p className="font-semibold text-[#912018]">Upload could not be completed</p>
+          <div className="flex-1 text-sm text-[var(--pl-danger-fg)]">
+            <p className="font-semibold text-[var(--pl-danger-fg)]">Upload could not be completed</p>
             <p className="mt-0.5">{errorMessage}</p>
           </div>
           <button
             type="button"
             onClick={handleResetUpload}
-            className="rounded-md px-2 py-1 text-xs font-medium text-[#912018] hover:bg-[#FEE4E2] cursor-pointer"
+            className="rounded-md px-2 py-1 text-xs font-medium text-[var(--pl-danger-fg)] hover:bg-[var(--pl-surface-muted)] cursor-pointer"
           >
             Dismiss
           </button>
